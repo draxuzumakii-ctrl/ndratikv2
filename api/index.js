@@ -1,5 +1,5 @@
 /* ============================================================
-   NDRATIK SERVERLESS API — Vercel
+   NDRATIK SERVERLESS API — Vercel v5.4
    File: api/index.js
    ============================================================ */
 const express = require('express');
@@ -104,10 +104,14 @@ function detectType(url, label, key) {
 }
 function isMediaUrl(url, key) {
   const u = url.toLowerCase();
+  const k = (key || '').toLowerCase();
   if (IMAGE_EXT.test(u)) return false;
-  if (THUMB_KEYS.has((key || '').toLowerCase())) return false;
+  if (THUMB_KEYS.has(k)) return false;
   if (AUDIO_EXT.test(u) || VIDEO_EXT.test(u)) return true;
-  if (/tikcdn|tiktokcdn|byteoversea|googlevideo|cdninstagram|fbcdn|scontent|video|audio|media|download/i.test(u)) return true;
+  // Hanya terima kalau key-nya juga mengarah ke media
+  if (/video|audio|music|mp3|mp4|hd|sd|watermark|nowm|download/i.test(k)) return true;
+  // Terima CDN media populer
+  if (/tikcdn|tiktokcdn|byteoversea|googlevideo|cdninstagram|fbcdn|scontent/i.test(u)) return true;
   return false;
 }
 
@@ -178,7 +182,25 @@ function normalize(data, platform, sourceUrl) {
 
   scan(data, '', 0);
 
-  const finalFormats = formats.slice(0, 30);
+  // Filter: buang label "File" yang tidak punya ekstensi media jelas
+  const filtered = formats.filter(f => {
+    if (f.label === 'File') {
+      return AUDIO_EXT.test(f.url) || VIDEO_EXT.test(f.url);
+    }
+    return true;
+  });
+
+  // Dedupe by label+type (buang duplikat dari mirror)
+  const unique = [];
+  const keySet = new Set();
+  for (const f of filtered) {
+    const k = (f.label || '').toLowerCase() + '|' + (f.type || '').toLowerCase();
+    if (keySet.has(k)) continue;
+    keySet.add(k);
+    unique.push(f);
+  }
+
+  const finalFormats = unique.slice(0, 12);
   if (!finalFormats.length) return { ok: false, error: 'Tidak ada URL media ditemukan' };
 
   return { ok: true, title, thumbnail, duration, author, platform, sourceUrl, formats: finalFormats };
@@ -195,7 +217,7 @@ async function callJerexd(endpoint, url, platform) {
   return res.data;
 }
 
-/* ---------- APIFY (short timeout untuk Vercel) ---------- */
+/* ---------- APIFY ---------- */
 async function callApify(url) {
   if (!APIFY_TOKEN) throw new Error('Apify token belum diset');
   const startRes = await httpClient.post(
@@ -252,7 +274,7 @@ function detectPlatform(url) {
 
 app.get('/api/health', (req, res) => {
   res.json({
-    ok: true, service: 'ndratik', version: '5.3',
+    ok: true, service: 'ndratik', version: '5.4',
     uptime: Math.round(process.uptime()), ts: Date.now(),
     sources: { jerexd: !!JEREXD_KEY, apify: !!APIFY_TOKEN, db: !!FIREBASE_DB }
   });
@@ -316,6 +338,7 @@ app.get('/api/platforms', (req, res) => {
   res.json({ ok: true, platforms: Object.keys(ENDPOINTS), count: Object.keys(ENDPOINTS).length });
 });
 
+/* ---------- DOWNLOAD (resolve URL) ---------- */
 app.post('/api/download/:platform', async (req, res) => {
   try {
     const platform = (req.params.platform || 'aio').toLowerCase();
@@ -357,7 +380,47 @@ app.post('/api/download/:platform', async (req, res) => {
   }
 });
 
-/* alias tanpa prefix /api (biar cocok dengan frontend lama) */
+/* ============================================================
+   PROXY DOWNLOAD — biar langsung ke-download (bukan buka tab)
+   ============================================================ */
+app.get('/api/proxy', async (req, res) => {
+  try {
+    const target = req.query.url;
+    const filename = String(req.query.filename || 'ndratik-file').replace(/[^\w.\-]/g, '_');
+    validateUrl(target);
+
+    const upstream = await httpClient.get(target, {
+      responseType: 'stream',
+      timeout: 28000,
+      maxContentLength: 500 * 1024 * 1024,
+      maxBodyLength: 500 * 1024 * 1024,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Referer': 'https://www.tiktok.com/',
+        'Accept': '*/*',
+        'Accept-Language': 'en-US,en;q=0.9'
+      },
+      validateStatus: () => true
+    });
+
+    if (upstream.status >= 400) {
+      return res.status(upstream.status).json({ ok: false, error: 'Upstream HTTP ' + upstream.status });
+    }
+
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    if (upstream.headers['content-type']) res.setHeader('Content-Type', upstream.headers['content-type']);
+    if (upstream.headers['content-length']) res.setHeader('Content-Length', upstream.headers['content-length']);
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'no-store');
+
+    upstream.data.pipe(res);
+  } catch (e) {
+    console.error('Proxy error:', e.message);
+    if (!res.headersSent) res.status(502).json({ ok: false, error: 'Proxy gagal: ' + e.message });
+  }
+});
+
+/* alias lama */
 app.post('/download/:platform', (req, res) => {
   req.url = `/api/download/${req.params.platform}`;
   res.redirect(307, req.url);
