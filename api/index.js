@@ -1,5 +1,5 @@
 /* ============================================================
-   NDRATIK SERVERLESS API — Vercel v5.4
+   NDRATIK SERVERLESS API — Vercel v5.5
    File: api/index.js
    ============================================================ */
 const express = require('express');
@@ -15,7 +15,7 @@ const APIFY_ACTOR  = process.env.APIFY_ACTOR  || 'easyapi~all-in-one-media-downl
 const FIREBASE_DB  = process.env.FIREBASE_DB_URL || 'https://ndraapp-71d53-default-rtdb.firebaseio.com';
 
 app.use(cors({ origin: '*', maxAge: 86400 }));
-app.use(express.json({ limit: '200kb' }));
+app.use(express.json({ limit: '500kb' }));
 
 const httpClient = axios.create({ timeout: 20000 });
 
@@ -26,6 +26,10 @@ async function dbGet(path) {
 }
 async function dbPut(path, data) {
   const res = await httpClient.put(`${FIREBASE_DB}/${path}.json`, data, { timeout: 12000 });
+  return res.data;
+}
+async function dbDelete(path) {
+  const res = await httpClient.delete(`${FIREBASE_DB}/${path}.json`, { timeout: 12000 });
   return res.data;
 }
 
@@ -108,9 +112,7 @@ function isMediaUrl(url, key) {
   if (IMAGE_EXT.test(u)) return false;
   if (THUMB_KEYS.has(k)) return false;
   if (AUDIO_EXT.test(u) || VIDEO_EXT.test(u)) return true;
-  // Hanya terima kalau key-nya juga mengarah ke media
   if (/video|audio|music|mp3|mp4|hd|sd|watermark|nowm|download/i.test(k)) return true;
-  // Terima CDN media populer
   if (/tikcdn|tiktokcdn|byteoversea|googlevideo|cdninstagram|fbcdn|scontent/i.test(u)) return true;
   return false;
 }
@@ -182,15 +184,15 @@ function normalize(data, platform, sourceUrl) {
 
   scan(data, '', 0);
 
-  // Filter: buang label "File" yang tidak punya ekstensi media jelas
+  // Filter label "File" tanpa ekstensi media jelas
   const filtered = formats.filter(f => {
-    if (f.label === 'File') {
-      return AUDIO_EXT.test(f.url) || VIDEO_EXT.test(f.url);
+    if ((f.label || '').toLowerCase() === 'file') {
+      return /\.(mp4|mov|webm|mp3|m4a)(\?|$|#)/i.test(f.url);
     }
     return true;
   });
 
-  // Dedupe by label+type (buang duplikat dari mirror)
+  // Dedupe label+type
   const unique = [];
   const keySet = new Set();
   for (const f of filtered) {
@@ -274,13 +276,14 @@ function detectPlatform(url) {
 
 app.get('/api/health', (req, res) => {
   res.json({
-    ok: true, service: 'ndratik', version: '5.4',
+    ok: true, service: 'ndratik', version: '5.5',
     uptime: Math.round(process.uptime()), ts: Date.now(),
     sources: { jerexd: !!JEREXD_KEY, apify: !!APIFY_TOKEN, db: !!FIREBASE_DB }
   });
 });
 app.get('/health', (req, res) => res.redirect('/api/health'));
 
+/* ---------- TOOLS ---------- */
 app.get('/api/tools', async (req, res) => {
   try {
     const data = await dbGet('tools');
@@ -311,12 +314,63 @@ app.get('/api/tools/:id', async (req, res) => {
 });
 app.get('/tools/:id', (req, res) => res.redirect(`/api/tools/${req.params.id}`));
 
+app.put('/api/tools/:id', async (req, res) => {
+  try {
+    const id = String(req.params.id || '').toLowerCase();
+    if (!/^[a-z0-9-]+$/.test(id)) return res.status(400).json({ ok: false, error: 'ID invalid' });
+    const body = req.body || {};
+    if (!body.html || !/<html|<body/i.test(body.html)) {
+      return res.status(400).json({ ok: false, error: 'HTML tidak valid' });
+    }
+    await dbPut('tools/' + id, {
+      id,
+      html: String(body.html),
+      ts: body.ts || Date.now(),
+      size: body.size || 0,
+      description: String(body.description || '').slice(0, 200)
+    });
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('PUT /api/tools error:', e.message);
+    res.status(502).json({ ok: false, error: 'Gagal simpan tool' });
+  }
+});
+
+app.delete('/api/tools/:id', async (req, res) => {
+  try {
+    const id = String(req.params.id || '').toLowerCase();
+    if (!/^[a-z0-9-]+$/.test(id)) return res.status(400).json({ ok: false, error: 'ID invalid' });
+    await dbDelete('tools/' + id);
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(502).json({ ok: false, error: 'Gagal hapus tool' });
+  }
+});
+
+/* ---------- CONFIG ---------- */
 app.get('/api/config', async (req, res) => {
   try { const cfg = await dbGet('config'); res.json({ ok: true, ...(cfg || {}) }); }
   catch { res.status(502).json({ ok: false, error: 'Gagal ambil config' }); }
 });
 app.get('/config', (req, res) => res.redirect('/api/config'));
 
+app.put('/api/config', async (req, res) => {
+  try {
+    const body = req.body || {};
+    await dbPut('config', {
+      bannerText: String(body.bannerText || '').slice(0, 200),
+      maintenance: !!body.maintenance,
+      appVersion: String(body.appVersion || '').slice(0, 20),
+      updatedAt: Date.now()
+    });
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('PUT /api/config error:', e.message);
+    res.status(502).json({ ok: false, error: 'Gagal simpan config' });
+  }
+});
+
+/* ---------- API KEYS ---------- */
 app.get('/api/apikeys', async (req, res) => {
   try { const keys = await dbGet('apiKeys'); res.json({ ok: true, keys: keys || {} }); }
   catch { res.status(502).json({ ok: false, error: 'Gagal ambil keys' }); }
@@ -334,6 +388,7 @@ app.put('/api/apikeys/:platform', async (req, res) => {
   } catch { res.status(502).json({ ok: false, error: 'Gagal simpan key' }); }
 });
 
+/* ---------- PLATFORMS ---------- */
 app.get('/api/platforms', (req, res) => {
   res.json({ ok: true, platforms: Object.keys(ENDPOINTS), count: Object.keys(ENDPOINTS).length });
 });
@@ -380,9 +435,7 @@ app.post('/api/download/:platform', async (req, res) => {
   }
 });
 
-/* ============================================================
-   PROXY DOWNLOAD — biar langsung ke-download (bukan buka tab)
-   ============================================================ */
+/* ---------- PROXY DOWNLOAD ---------- */
 app.get('/api/proxy', async (req, res) => {
   try {
     const target = req.query.url;
