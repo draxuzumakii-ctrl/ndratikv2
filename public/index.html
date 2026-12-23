@@ -1671,29 +1671,36 @@ async function saveFormat(format, result, btn) {
   btn.disabled = true;
   btn.classList.add('loading');
 
-  // Tambah queue
   const queueItem = addToQueue(result.title || 'File', format.label || 'File');
   updateQueueStatus(queueItem.id, 'downloading', 30);
 
   try {
-    // Trigger download via anchor (cross-origin friendly)
-    // Untuk mencegah popup blocker, gunakan fetch blob jika kecil, atau anchor langsung
+    const filename = sanitizeFilename(result.title || 'ndratik') + guessExt(format);
+    const proxyUrl =
+      NDRATIK_API.baseUrl +
+      '/api/proxy?url=' + encodeURIComponent(format.url) +
+      '&filename=' + encodeURIComponent(filename);
+
+    // Same-origin → a.download dihormati browser = langsung save, tidak buka tab
     const a = document.createElement('a');
-    a.href = format.url;
-    a.download = sanitizeFilename(result.title || 'ndratik') + guessExt(format);
+    a.href = proxyUrl;
+    a.download = filename;
     a.rel = 'noopener noreferrer';
-    a.target = '_blank';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
 
     updateQueueStatus(queueItem.id, 'downloading', 80);
-    setTimeout(() => updateQueueStatus(queueItem.id, 'done', 100), 1500);
+    setTimeout(() => updateQueueStatus(queueItem.id, 'done', 100), 2000);
 
     toast('Download dimulai — cek folder Unduhan', 'ok');
     addDownloadStat();
 
-    setTimeout(() => { btn.disabled = false; btn.classList.remove('loading'); btn.innerHTML = originalHTML; }, 900);
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.classList.remove('loading');
+      btn.innerHTML = originalHTML;
+    }, 1500);
   } catch (e) {
     updateQueueStatus(queueItem.id, 'failed', 0);
     toast('Gagal download: ' + e.message, 'err');
@@ -1702,6 +1709,7 @@ async function saveFormat(format, result, btn) {
     btn.innerHTML = originalHTML;
   }
 }
+
 function sanitizeFilename(s) {
   return String(s).replace(/[^\w\s\-]/g, '').trim().slice(0, 60) || 'ndratik';
 }
@@ -1715,7 +1723,6 @@ function guessExt(format) {
   return '';
 }
 function addDownloadStat() {
-  // Increment lokal counter
   try {
     const stats = safeParse('ndratik.stats', { downloads: 0 });
     stats.downloads = (stats.downloads || 0) + 1;
