@@ -1423,50 +1423,82 @@ function renderFaq() {
 async function loadTools() {
   const grid = $('#toolGrid');
   if (!grid) return;
-  grid.innerHTML = '<div class="tool-skeleton"></div><div class="tool-skeleton"></div><div class="tool-skeleton"></div>';
+
+  // Skeleton cuma kalau belum ada tools (biar tidak flicker saat auto-refresh)
+  if (!adminTools.length) {
+    grid.innerHTML = '<div class="tool-skeleton"></div><div class="tool-skeleton"></div><div class="tool-skeleton"></div>';
+  }
+
   try {
-    const data = await apiFetch(NDRATIK_API.baseUrl + NDRATIK_API.endpoints.tools);
-    if (!data || !Array.isArray(data.tools) || !data.tools.length) {
-      grid.innerHTML = `
-        <div class="tool-empty">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-          <strong>Belum ada tool</strong>
-          <p>Admin belum mengupload tool apa pun. Cek lagi nanti.</p>
-        </div>
-      `;
+    const res = await fetch(NDRATIK_API.baseUrl + NDRATIK_API.endpoints.tools, {
+      headers: { 'Accept': 'application/json' }
+    });
+
+    // 404 = route belum ada / belum upload tool → anggap kosong, BUKAN error
+    if (res.status === 404) {
+      adminTools = [];
+      renderToolsEmpty('Belum ada tool');
       return;
     }
-    adminTools = data.tools;
-    grid.innerHTML = adminTools.map(t => `
-      <div class="tool-card" data-tool-id="${esc(t.id)}" role="button" tabindex="0">
-        <div class="tool-head">
-          <div class="tool-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-          </div>
-          <span class="tool-tag free">Free</span>
-        </div>
-        <h3>${esc(t.id)}</h3>
-        <p>${esc(t.description || 'Tool HTML admin — klik untuk membuka.')}</p>
-        <div class="tool-meta">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
-          ${t.size ? (t.size/1024).toFixed(1) + ' KB' : ''} · ${t.ts ? new Date(t.ts).toLocaleDateString('id-ID') : ''}
-        </div>
-      </div>
-    `).join('');
-    grid.querySelectorAll('.tool-card').forEach(card => {
-      const handler = () => openTool(card.dataset.toolId);
-      card.addEventListener('click', handler);
-      card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handler(); } });
-    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+
+    const data = await res.json();
+    const tools = Array.isArray(data?.tools) ? data.tools : [];
+
+    if (!tools.length) {
+      adminTools = [];
+      renderToolsEmpty('Belum ada tool');
+      return;
+    }
+
+    adminTools = tools;
+    renderToolsGrid();
   } catch (e) {
-    grid.innerHTML = `
-      <div class="tool-empty">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
-        <strong>Gagal memuat tool</strong>
-        <p>${esc(e.message)}</p>
-      </div>
-    `;
+    console.warn('loadTools failed:', e.message);
+    // Jangan tampilkan error merah — cukup empty state
+    if (!adminTools.length) {
+      adminTools = [];
+      renderToolsEmpty('Belum ada tool');
+    }
   }
+}
+
+function renderToolsEmpty(msg) {
+  const grid = $('#toolGrid');
+  if (!grid) return;
+  grid.innerHTML = `
+    <div class="tool-empty">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <strong>${esc(msg)}</strong>
+      <p>Admin belum mengupload tool. Cek lagi nanti.</p>
+    </div>
+  `;
+}
+
+function renderToolsGrid() {
+  const grid = $('#toolGrid');
+  if (!grid) return;
+  grid.innerHTML = adminTools.map(t => `
+    <div class="tool-card" data-tool-id="${esc(t.id)}" role="button" tabindex="0">
+      <div class="tool-head">
+        <div class="tool-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        </div>
+        <span class="tool-tag free">Free</span>
+      </div>
+      <h3>${esc(t.id)}</h3>
+      <p>${esc(t.description || 'Tool HTML admin — klik untuk membuka.')}</p>
+      <div class="tool-meta">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+        ${t.size ? (t.size/1024).toFixed(1) + ' KB' : ''} · ${t.ts ? new Date(t.ts).toLocaleDateString('id-ID') : ''}
+      </div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('.tool-card').forEach(card => {
+    const handler = () => openTool(card.dataset.toolId);
+    card.addEventListener('click', handler);
+    card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handler(); } });
+  });
 }
 
 async function openTool(id) {
@@ -1475,23 +1507,53 @@ async function openTool(id) {
   const title = $('#toolModalTitle');
   const tool = adminTools.find(t => t.id === id);
   if (!tool) { toast('Tool tidak ditemukan', 'err'); return; }
+
   title.textContent = tool.id;
   wrap.innerHTML = '<div style="padding:20px;color:var(--muted);text-align:center">Memuat tool...</div>';
   modal.classList.add('open');
+
   try {
-    const detail = await apiFetch(NDRATIK_API.baseUrl + NDRATIK_API.endpoints.tools + '/' + encodeURIComponent(id));
+    const res = await fetch(
+      NDRATIK_API.baseUrl + NDRATIK_API.endpoints.tools + '/' + encodeURIComponent(id),
+      { headers: { 'Accept': 'application/json' } }
+    );
+
+    if (res.status === 404) throw new Error('Tool tidak ditemukan di server. Pastikan sudah di-upload dari Admin Panel.');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+
+    const detail = await res.json();
     if (!detail || !detail.html) throw new Error('Tool tidak punya HTML');
-    const blob = new Blob([detail.html], { type: 'text/html' });
+
+    // Bersihkan HTML dari script eksternal (biar aman di sandbox)
+    const safeHtml = detail.html
+      .replace(/<script\b[^>]*src\s*=\s*["'][^"']+["'][^>]*>/gi, '');
+
+    // Inject CSP meta agar tool tidak bisa fetch keluar
+    const withCsp = safeHtml.replace(
+      /<head([^>]*)>/i,
+      `<head$1><meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src * data: blob:; media-src * data: blob:; connect-src 'none';">`
+    );
+
+    const blob = new Blob([withCsp], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
+
     wrap.innerHTML = '';
     const iframe = document.createElement('iframe');
     iframe.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals');
     iframe.setAttribute('referrerpolicy', 'no-referrer');
     iframe.src = url;
     wrap.appendChild(iframe);
+
+    // Revoke setelah 60 detik (iframe sudah load dari memori)
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (e) {
-    wrap.innerHTML = '<div style="padding:20px;color:var(--err);text-align:center">Gagal: ' + esc(e.message) + '</div>';
+    wrap.innerHTML = `
+      <div style="padding:24px;text-align:center">
+        <p style="color:var(--err);font-size:13px;margin-bottom:12px">Gagal: ${esc(e.message)}</p>
+        <button id="toolRetryBtn" style="padding:8px 16px;border-radius:8px;background:var(--accent);color:#fff;font-size:12px;font-weight:600;border:none;cursor:pointer">Coba lagi</button>
+      </div>
+    `;
+    document.getElementById('toolRetryBtn')?.addEventListener('click', () => openTool(id));
     toast('Gagal membuka tool: ' + e.message, 'err');
   }
 }
@@ -1885,43 +1947,172 @@ $('#bulkSubmit')?.addEventListener('click', async () => {
 });
 
 /* ============ PLAYGROUND ============ */
+let playgroundRetryCount = 0;
+
 function renderPlayground() {
   const media = $('#pgMedia');
   const title = $('#pgTitle');
   const meta = $('#pgMeta');
   if (!media) return;
-  const sample = PLAYGROUND_SAMPLES[currentPlayground];
-  media.innerHTML = '';
-  if (sample.type === 'video') {
-    const v = document.createElement('video');
-    v.src = sample.url; v.controls = true; v.preload = 'metadata'; v.style.width = '100%';
-    v.style.background = '#000';
-    media.appendChild(v);
-  } else if (sample.type === 'image') {
-    const img = document.createElement('img');
-    img.src = sample.url; img.alt = sample.title; img.loading = 'lazy';
-    media.appendChild(img);
-  } else if (sample.type === 'audio') {
-    const a = document.createElement('audio');
-    a.src = sample.url; a.controls = true; a.style.width = '100%'; a.style.padding = '20px';
-    media.appendChild(a);
-  }
-  title.textContent = sample.title;
-  meta.textContent = sample.meta;
-}
-$('#pgSave')?.addEventListener('click', () => {
+
   const sample = PLAYGROUND_SAMPLES[currentPlayground];
   if (!sample) return;
-  const a = document.createElement('a');
-  a.href = sample.url;
-  a.download = sample.title.replace(/\s+/g, '-').toLowerCase() + guessExt({ type: sample.type === 'image' ? 'image/jpeg' : sample.type === 'audio' ? 'audio/mpeg' : 'video/mp4' });
-  a.rel = 'noopener noreferrer';
-  a.target = '_blank';
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+
+  // Skeleton loading
+  media.innerHTML = `
+    <div style="aspect-ratio:16/9;width:100%;border-radius:14px;background:linear-gradient(90deg,var(--glass) 25%,var(--glass-2) 50%,var(--glass) 75%);background-size:200% 100%;animation:shimmer 1.3s infinite"></div>
+  `;
+  title.textContent = sample.title;
+  meta.textContent = sample.meta;
+
+  setTimeout(() => {
+    media.innerHTML = '';
+
+    const build = (src) => {
+      if (sample.type === 'video') {
+        const v = document.createElement('video');
+        v.src = src;
+        v.controls = true;
+        v.preload = 'metadata';
+        v.playsInline = true;
+        v.style.width = '100%';
+        v.style.background = '#000';
+        v.style.borderRadius = '14px';
+        v.style.display = 'block';
+        return v;
+      }
+      if (sample.type === 'image') {
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = sample.title;
+        img.loading = 'lazy';
+        img.style.borderRadius = '14px';
+        return img;
+      }
+      const a = document.createElement('audio');
+      a.src = src;
+      a.controls = true;
+      a.style.width = '100%';
+      a.style.padding = '20px';
+      return a;
+    };
+
+    // Urutan URL: primary → fallback → fallback2
+    const urls = [sample.url, sample.fallbackUrl, sample.fallbackUrl2].filter(Boolean);
+    let idx = 0;
+
+    const el = build(urls[0]);
+
+    const showRetry = (msg) => {
+      media.innerHTML = `
+        <div style="aspect-ratio:16/9;display:grid;place-items:center;background:var(--surface-2);border-radius:14px;padding:20px;text-align:center">
+          <div>
+            <p style="font-size:13px;color:var(--muted);margin-bottom:10px">${esc(msg || 'Gagal memuat contoh')}</p>
+            <button id="pgRetryBtn" style="padding:8px 16px;border-radius:8px;background:var(--accent);color:#fff;font-size:12px;font-weight:600;border:none;cursor:pointer">Coba lagi</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('pgRetryBtn')?.addEventListener('click', () => {
+        playgroundRetryCount++;
+        if (playgroundRetryCount > 3) {
+          toast('Semua sumber gagal. Cek koneksi internet.', 'err');
+          return;
+        }
+        renderPlayground();
+      });
+    };
+
+    const tryNext = () => {
+      idx++;
+      if (idx < urls.length) {
+        console.warn('[playground] gagal, coba URL berikutnya:', urls[idx]);
+        el.src = urls[idx];
+      } else {
+        showRetry('Semua sumber contoh gagal dimuat');
+      }
+    };
+
+    el.addEventListener('error', tryNext, true);
+
+    // Untuk video: timeout 5 detik jika belum ada metadata
+    if (sample.type === 'video') {
+      const timer = setTimeout(() => {
+        if (el.readyState === 0 && idx < urls.length - 1) {
+          console.warn('[playground] video timeout, coba fallback');
+          tryNext();
+        }
+      }, 5000);
+      el.addEventListener('loadedmetadata', () => clearTimeout(timer), { once: true });
+    }
+
+    media.appendChild(el);
+  }, 250);
+}
+
+/* Tombol "Unduh contoh" — dengan fallback & loading state */
+$('#pgSave')?.addEventListener('click', async () => {
+  const sample = PLAYGROUND_SAMPLES[currentPlayground];
+  if (!sample) return;
+
+  const btn = $('#pgSave');
+  const originalHTML = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span style="width:14px;height:14px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;display:inline-block;animation:spin .7s linear infinite"></span> Menyiapkan...';
+
+  const urls = [sample.url, sample.fallbackUrl, sample.fallbackUrl2].filter(Boolean);
+  let downloaded = false;
+
+  for (const url of urls) {
+    try {
+      // Cek dulu bisa diakses atau tidak (HEAD request dengan timeout)
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 4000);
+      const res = await fetch(url, { method: 'HEAD', signal: ctrl.signal, mode: 'no-cors' });
+      clearTimeout(t);
+      // no-cors → status 0, tapi kalau sampai sini berarti reachable
+      triggerDownload(url, sample);
+      downloaded = true;
+      break;
+    } catch (e) {
+      console.warn('[pgSave] gagal reach:', url, e.message);
+      // lanjut ke fallback
+    }
+  }
+
+  if (!downloaded) {
+    // Kalau semua gagal dicek, tetap coba direct download URL utama
+    triggerDownload(sample.url, sample);
+  }
+
   toast('Download contoh dimulai', 'ok');
   addDownloadStat();
+
+  setTimeout(() => {
+    btn.disabled = false;
+    btn.innerHTML = originalHTML;
+  }, 1200);
 });
 
+function triggerDownload(url, sample) {
+  const ext = sample.type === 'image'
+    ? '.jpg'
+    : sample.type === 'audio'
+      ? '.mp3'
+      : '.mp4';
+  const filename = sample.title
+    .replace(/\s+/g, '-')
+    .replace(/[^\w\-]/g, '')
+    .toLowerCase() + ext;
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.rel = 'noopener noreferrer';
+  a.target = '_blank';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
 /* ============ MODAL HELPERS ============ */
 function openModal(id) {
   const m = $('#' + id);
