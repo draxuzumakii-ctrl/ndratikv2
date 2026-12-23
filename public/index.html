@@ -2457,11 +2457,12 @@ function formatSize(bytes) {
 }
 
 function triggerDownload(url, label) {
+  const safeName = (label || 'file').replace(/[^a-z0-9._-]/gi, '_');
+  const proxied = '/proxy?url=' + encodeURIComponent(url) + '&filename=' + encodeURIComponent(safeName);
   const a = document.createElement('a');
-  a.href = url;
-  a.download = label || 'file';
-  a.target = '_blank';
-  a.rel = 'noopener';
+  a.href = proxied;
+  a.download = safeName;
+  a.style.display = 'none';
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
