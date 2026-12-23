@@ -1,13 +1,11 @@
 /* ============================================================
-   NDRATIK ALL-IN-ONE SERVER v5.1
-   - Serve frontend (public/)
-   - API downloader (Jerexd 37 endpoint + Apify fallback)
-   - Parser rekursif agresif untuk semua struktur JSON
+   NDRATIK ALL-IN-ONE SERVER v5.2
    ============================================================ */
 const express = require('express');
 const axios = require('axios');
 const cors = require('cors');
 const path = require('path');
+const rateLimit = require('express-rate-limit');
 require('dotenv').config();
 
 const app = express();
@@ -18,10 +16,27 @@ const JEREXD_KEY  = process.env.JEREXD_APIKEY || '3-lWYAgYwZPre_Jd';
 const APIFY_TOKEN = process.env.APIFY_TOKEN || '';
 const APIFY_ACTOR = process.env.APIFY_ACTOR || 'easyapi~all-in-one-media-downloader';
 
-app.use(cors());
-app.use(express.json({ limit: '2mb' }));
+app.set('trust proxy', 1);
+app.use(cors({ origin: process.env.CORS_ORIGIN?.split(',') || '*', maxAge: 86400 }));
+app.use(express.json({ limit: '50kb' }));
 
-/* ============ ENDPOINT MAP ============ */
+/* ---------- RATE LIMIT ---------- */
+const dlLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  message: { ok: false, error: 'Terlalu banyak request, coba lagi nanti' },
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
+/* ---------- AXIOS CLIENT ---------- */
+const httpClient = axios.create({ timeout: 25000 });
+httpClient.interceptors.response.use(r => r, e => {
+  if (e.code === 'ECONNABORTED') e.message = 'Request timeout';
+  return Promise.reject(e);
+});
+
+/* ---------- ENDPOINTS ---------- */
 const ENDPOINTS = {
   aio: 'aio', aiov2: 'aiov2',
   tiktok: 'tiktok', tiktokstiker: 'tiktokstiker', savett: 'savett',
@@ -41,15 +56,26 @@ const ENDPOINTS = {
   vidssave: 'vidssave', fastdl: 'fastdl', cnvmp3: 'cnvmp3'
 };
 
-/* ============ HELPERS ============ */
+/* ---------- URL GUARD (SSRF) ---------- */
+const BLOCKED_HOSTS = /^(localhost|127\.|10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|169\.254\.|0\.0\.0\.0|\[?::1\]?)/i;
+function validateUrl(url) {
+  if (!url || typeof url !== 'string') throw new Error('URL wajib diisi');
+  if (url.length > 2048) throw new Error('URL terlalu panjang');
+  let u;
+  try { u = new URL(url); } catch { throw new Error('URL tidak valid'); }
+  if (!['http:', 'https:'].includes(u.protocol)) throw new Error('Protocol tidak didukung');
+  if (BLOCKED_HOSTS.test(u.hostname)) throw new Error('Host tidak diizinkan');
+  if (u.hostname === '') throw new Error('Host tidak valid');
+  return u;
+}
+
+/* ---------- HELPERS ---------- */
 const AUDIO_EXT = /\.(mp3|m4a|wav|opus|aac|ogg)(\?|$|#)/i;
 const VIDEO_EXT = /\.(mp4|mov|webm|mkv|flv|m3u8)(\?|$|#)/i;
 const IMAGE_EXT = /\.(jpg|jpeg|png|webp|gif|bmp)(\?|$|#)/i;
 const THUMB_KEYS = new Set(['thumbnail','thumb','thumbs','cover','image','poster','avatar','profile','pfp','preview','pic','picture']);
 
-function isUrl(s) {
-  return typeof s === 'string' && /^https?:\/\//i.test(s);
-}
+const isUrl = s => typeof s === 'string' && /^https?:\/\//i.test(s);
 
 function pickLabelFromKey(key) {
   const k = (key || '').toLowerCase();
@@ -62,7 +88,6 @@ function pickLabelFromKey(key) {
   if (/image|photo|foto|jpg|jpeg|png/.test(k)) return 'Foto';
   return null;
 }
-
 function detectType(url, label, key) {
   const u = (url || '').toLowerCase();
   const k = (key || '').toLowerCase();
@@ -70,10 +95,8 @@ function detectType(url, label, key) {
   if (AUDIO_EXT.test(u) || /audio|mp3|music|sound/.test(k) || /audio|mp3/.test(l)) return 'audio/mpeg';
   if (VIDEO_EXT.test(u) || /video|mp4/.test(k) || /video|hd|sd|water/.test(l)) return 'video/mp4';
   if (IMAGE_EXT.test(u) || /image|photo|img|pic/.test(k)) return 'image/jpeg';
-  // Default: video
   return 'video/mp4';
 }
-
 function isMediaUrl(url, key) {
   const u = url.toLowerCase();
   if (IMAGE_EXT.test(u)) return false;
@@ -83,16 +106,15 @@ function isMediaUrl(url, key) {
   return false;
 }
 
-/* ============ NORMALIZE (RECURSIVE) ============ */
+/* ---------- NORMALIZE ---------- */
 function normalize(data, platform, sourceUrl) {
-  if (!data) return { ok: false, error: 'Empty response' };
-  if (data.ok === false) return { ok: false, error: data.error || data.message || 'API error' };
-  if (data.status === false) return { ok: false, error: data.error || data.message || 'API error' };
-  if (data.statusCode && data.statusCode >= 400) return { ok: false, error: data.error || data.message || 'HTTP ' + data.statusCode };
+  if (!data || typeof data !== 'object') return { ok: false, error: 'Empty response' };
+  if (data.ok === false || data.status === false)
+    return { ok: false, error: data.error || data.message || 'API error' };
+  if (data.statusCode && data.statusCode >= 400)
+    return { ok: false, error: data.error || data.message || 'HTTP ' + data.statusCode };
 
   const root = data.data || data.result || data;
-
-  // Metadata
   const title = root.title || root.caption || root.desc || root.description || root.name ||
                 data.title || data.caption || data.desc || 'Media';
   const thumbnail = root.thumbnail || root.thumb || root.cover || root.image || root.poster ||
@@ -103,6 +125,8 @@ function normalize(data, platform, sourceUrl) {
 
   const formats = [];
   const seen = new Set();
+  let nodesScanned = 0;
+  const MAX_NODES = 5000;
 
   function addFormat(label, type, url, size) {
     if (!isUrl(url) || seen.has(url)) return;
@@ -111,205 +135,253 @@ function normalize(data, platform, sourceUrl) {
       label: label || 'File',
       type: type || 'video/mp4',
       url,
-      size: typeof size === 'number' ? size : 0
+      size: typeof size === 'number' && size > 0 ? size : 0
     });
   }
 
   function scan(obj, key, depth) {
+    if (nodesScanned++ > MAX_NODES) return;
     if (!obj || depth > 8) return;
     if (typeof obj === 'string') {
-      if (!isUrl(obj)) return;
-      if (!isMediaUrl(obj, key)) return;
+      if (!isUrl(obj) || !isMediaUrl(obj, key)) return;
       const lbl = pickLabelFromKey(key) || 'File';
-      const typ = detectType(obj, lbl, key);
-      addFormat(lbl, typ, obj, 0);
+      addFormat(lbl, detectType(obj, lbl, key), obj, 0);
       return;
     }
     if (Array.isArray(obj)) {
-      obj.forEach((item, i) => scan(item, key, depth + 1));
+      for (const item of obj) scan(item, key, depth + 1);
       return;
     }
     if (typeof obj === 'object') {
-      // Cek objek yang punya field url + quality/label
-      if (obj.url && typeof obj.url === 'string' && isUrl(obj.url)) {
+      if (typeof obj.url === 'string' && isUrl(obj.url)) {
         const lbl = obj.label || obj.quality || obj.resolution || obj.format || obj.type || pickLabelFromKey(key) || 'File';
-        const typ = obj.type || obj.mime || detectType(obj.url, lbl, key);
-        addFormat(lbl, typ, obj.url, obj.size || obj.filesize || 0);
+        addFormat(lbl, obj.type || obj.mime || detectType(obj.url, lbl, key), obj.url, obj.size || obj.filesize || 0);
       }
-      if (obj.link && typeof obj.link === 'string' && isUrl(obj.link) && !obj.url) {
+      if (typeof obj.link === 'string' && isUrl(obj.link) && !obj.url) {
         const lbl = obj.label || obj.quality || obj.resolution || pickLabelFromKey(key) || 'File';
         addFormat(lbl, detectType(obj.link, lbl, key), obj.link, obj.size || 0);
       }
-      if (obj.download_url && isUrl(obj.download_url)) {
+      if (typeof obj.download_url === 'string' && isUrl(obj.download_url)) {
         const lbl = obj.label || obj.quality || pickLabelFromKey(key) || 'File';
         addFormat(lbl, detectType(obj.download_url, lbl, key), obj.download_url, obj.size || 0);
       }
-      // Iterate semua key
-      Object.keys(obj).forEach(k => {
-        if (THUMB_KEYS.has(k.toLowerCase())) return;
+      for (const k of Object.keys(obj)) {
+        if (THUMB_KEYS.has(k.toLowerCase())) continue;
         scan(obj[k], k, depth + 1);
-      });
+        if (nodesScanned > MAX_NODES) return;
+      }
     }
   }
 
-  scan(root, '', 0);
-  if (root !== data) scan(data, '', 0);
+  scan(data, '', 0);
 
-  // Dedupe by URL + sort
   const finalFormats = formats.slice(0, 30);
+  if (!finalFormats.length) return { ok: false, error: 'Tidak ada URL media ditemukan' };
 
-  if (!finalFormats.length) {
-    return { ok: false, error: 'Tidak ada URL media ditemukan di response API' };
-  }
-
-  return {
-    ok: true,
-    title,
-    thumbnail,
-    duration,
-    author,
-    platform,
-    sourceUrl,
-    formats: finalFormats
-  };
+  return { ok: true, title, thumbnail, duration, author, platform, sourceUrl, formats: finalFormats };
 }
 
-/* ============ CALL JEREXD ============ */
+/* ---------- JEREXD ---------- */
 async function callJerexd(endpoint, url) {
   const params = new URLSearchParams({ apikey: JEREXD_KEY, url });
   const full = `${JEREXD_BASE}/${endpoint}?${params.toString()}`;
-  const res = await axios.get(full, { timeout: 30000, validateStatus: () => true });
+  const res = await httpClient.get(full, { validateStatus: () => true });
+  if (res.status >= 400) {
+    const err = new Error('Jerexd HTTP ' + res.status);
+    err.status = res.status;
+    throw err;
+  }
+  if (typeof res.data !== 'object') throw new Error('Jerexd: non-JSON response');
   return res.data;
 }
 
-/* ============ CALL APIFY ============ */
-async function callApify(url) {
-  const startUrl = `https://api.apify.com/v2/acts/${APIFY_ACTOR}/runs?token=${APIFY_TOKEN}`;
-  const startRes = await axios.post(startUrl, { url }, { timeout: 30000 });
+/* ---------- APIFY (polling efisien) ---------- */
+async function callApify(url, { maxWaitMs = 45000 } = {}) {
+  if (!APIFY_TOKEN) throw new Error('Apify token belum diset');
+  const started = Date.now();
+  const startRes = await httpClient.post(
+    `https://api.apify.com/v2/acts/${APIFY_ACTOR}/runs?token=${APIFY_TOKEN}`,
+    { url },
+    { timeout: 20000 }
+  );
   const runId = startRes.data?.data?.id;
-  if (!runId) throw new Error('Apify: failed to start run');
+  if (!runId) throw new Error('Apify: gagal start run');
 
-  for (let i = 0; i < 30; i++) {
-    await new Promise(r => setTimeout(r, 2000));
-    const s = await axios.get(`https://api.apify.com/v2/acts/${APIFY_ACTOR}/runs/${runId}?token=${APIFY_TOKEN}`);
+  const delays = [1000, 1500, 2000, 2500, 3000, 3000, 4000, 4000, 5000];
+  let i = 0;
+  while (Date.now() - started < maxWaitMs) {
+    await new Promise(r => setTimeout(r, delays[Math.min(i++, delays.length - 1)]));
+    const s = await httpClient.get(
+      `https://api.apify.com/v2/acts/${APIFY_ACTOR}/runs/${runId}?token=${APIFY_TOKEN}`,
+      { timeout: 10000 }
+    );
     const status = s.data?.data?.status;
     if (status === 'SUCCEEDED') {
-      const items = await axios.get(`https://api.apify.com/v2/acts/${APIFY_ACTOR}/runs/${runId}/dataset/items?token=${APIFY_TOKEN}`);
-      return items.data;
+      const items = await httpClient.get(
+        `https://api.apify.com/v2/acts/${APIFY_ACTOR}/runs/${runId}/dataset/items?token=${APIFY_TOKEN}`,
+        { timeout: 15000 }
+      );
+      return Array.isArray(items.data) ? items.data[0] || {} : items.data;
     }
-    if (['FAILED','ABORTED','TIMED-OUT'].includes(status)) throw new Error('Apify run ' + status);
+    if (['FAILED','ABORTED','TIMED-OUT'].includes(status)) {
+      await httpClient.delete(
+        `https://api.apify.com/v2/acts/${APIFY_ACTOR}/runs/${runId}?token=${APIFY_TOKEN}`,
+        { timeout: 5000 }
+      ).catch(() => {});
+      throw new Error('Apify run ' + status);
+    }
   }
+  // abort run yang timeout supaya tidak boros kuota
+  await httpClient.post(
+    `https://api.apify.com/v2/acts/${APIFY_ACTOR}/runs/${runId}/abort?token=${APIFY_TOKEN}`,
+    null, { timeout: 5000 }
+  ).catch(() => {});
   throw new Error('Apify timeout');
 }
 
-/* ============ DETECT PLATFORM ============ */
+/* ---------- PLATFORM DETECT (via hostname) ---------- */
 function detectPlatform(url) {
-  const u = url.toLowerCase();
-  if (/tiktok\.com|vm\.tiktok|vt\.tiktok/.test(u)) return 'tiktok';
-  if (/instagram\.com|instagr\.am/.test(u)) return 'instagram';
-  if (/youtube\.com|youtu\.be/.test(u)) return 'youtube';
-  if (/facebook\.com|fb\.watch|fb\.com/.test(u)) return 'facebook';
-  if (/spotify\.com|spoti\.fi/.test(u)) return 'spotify';
-  if (/twitter\.com|x\.com|t\.co/.test(u)) return 'x';
-  if (/pinterest\.com|pin\.it/.test(u)) return 'pinterest';
-  if (/douyin\.com/.test(u)) return 'douyin';
-  if (/capcut\.com/.test(u)) return 'capcut';
-  if (/snackvideo\.com/.test(u)) return 'snackvideo';
-  if (/pixiv\.net/.test(u)) return 'pixiv';
-  if (/soundcloud\.com/.test(u)) return 'soundcloud';
-  if (/music\.apple\.com/.test(u)) return 'applemusic';
-  if (/curseforge\.com/.test(u)) return 'curseforge';
+  let host;
+  try { host = new URL(url).hostname.toLowerCase().replace(/^www\./, ''); }
+  catch { return 'aio'; }
+  const h = host;
+  if (/(^|\.)tiktok\.com$/.test(h) || h.startsWith('vm.') || h.startsWith('vt.')) return 'tiktok';
+  if (/(^|\.)instagram\.com$/.test(h) || h === 'instagr.am') return 'instagram';
+  if (/(^|\.)youtube\.com$/.test(h) || h === 'youtu.be') return 'youtube';
+  if (/(^|\.)facebook\.com$/.test(h) || h === 'fb.watch' || h === 'fb.com') return 'facebook';
+  if (/(^|\.)spotify\.com$/.test(h) || h === 'spoti.fi') return 'spotify';
+  if (/(^|\.)(twitter|x)\.com$/.test(h) || h === 't.co') return 'x';
+  if (/(^|\.)pinterest\.com$/.test(h) || h === 'pin.it') return 'pinterest';
+  if (/(^|\.)douyin\.com$/.test(h)) return 'douyin';
+  if (/(^|\.)capcut\.com$/.test(h)) return 'capcut';
+  if (/(^|\.)snackvideo\.com$/.test(h)) return 'snackvideo';
+  if (/(^|\.)pixiv\.net$/.test(h)) return 'pixiv';
+  if (/(^|\.)soundcloud\.com$/.test(h)) return 'soundcloud';
+  if (/(^|\.)music\.apple\.com$/.test(h)) return 'applemusic';
+  if (/(^|\.)curseforge\.com$/.test(h)) return 'curseforge';
   return 'aio';
 }
 
-/* ============ API: DOWNLOAD ============ */
-app.post('/download/:platform', async (req, res) => {
+/* ---------- DOWNLOAD HANDLER ---------- */
+app.post('/download/:platform', dlLimiter, async (req, res) => {
   try {
     const platform = (req.params.platform || 'aio').toLowerCase();
     const { url } = req.body || {};
-    if (!url) return res.status(400).json({ ok: false, error: 'URL wajib diisi' });
-    if (!/^https?:\/\//i.test(url)) return res.status(400).json({ ok: false, error: 'URL tidak valid' });
+    validateUrl(url);
 
-    let detected = platform;
-    let endpoint;
+    let detected, endpoint;
     if (platform === 'aio' || platform === 'generic') {
       detected = detectPlatform(url);
       endpoint = ENDPOINTS[detected] || ENDPOINTS.aio;
+    } else if (ENDPOINTS[platform]) {
+      detected = platform;
+      endpoint = ENDPOINTS[platform];
     } else {
-      endpoint = ENDPOINTS[platform] || ENDPOINTS.aio;
+      return res.status(400).json({ ok: false, error: 'Platform tidak dikenal: ' + platform });
     }
 
-    console.log(`[${platform}] → ${endpoint} | ${url}`);
+    console.log(`[${platform}] → ${endpoint}`);
 
-    let raw;
+    let raw, source = 'jerexd';
     try {
       raw = await callJerexd(endpoint, url);
-      if (raw && raw.status === false) throw new Error(raw.error || raw.message || 'Jerexd error');
+      if (raw && (raw.status === false || raw.ok === false)) {
+        throw new Error(raw.error || raw.message || 'Jerexd error');
+      }
     } catch (e) {
-      console.warn('Jerexd failed:', e.message, '→ Apify');
+      console.warn('Jerexd failed:', e.message);
+      source = 'apify';
       try {
         raw = await callApify(url);
-        if (Array.isArray(raw) && raw.length) raw = raw[0];
       } catch (e2) {
         console.error('Apify failed:', e2.message);
-        return res.status(502).json({ ok: false, error: 'Semua sumber gagal: ' + e2.message });
+        return res.status(502).json({ ok: false, error: 'Semua sumber gagal', detail: e2.message });
       }
     }
 
     const normalized = normalize(raw, detected, url);
+    normalized.source = source;
     if (!normalized.ok) {
-      console.warn('Normalize failed:', normalized.error, '| RAW:', JSON.stringify(raw).slice(0, 500));
+      console.warn('Normalize failed:', normalized.error);
     }
     res.json(normalized);
   } catch (e) {
-    console.error('Handler error:', e);
-    res.status(500).json({ ok: false, error: e.message });
+    if (e.message && /URL|Host|Protocol/.test(e.message)) {
+      return res.status(400).json({ ok: false, error: e.message });
+    }
+    console.error('Handler error:', e.message);
+    res.status(500).json({ ok: false, error: 'Internal error' });
   }
 });
 
-/* ============ API: TEST RAW ============ */
-app.get('/test/:platform', async (req, res) => {
+/* ---------- TEST RAW ---------- */
+app.get('/test/:platform', dlLimiter, async (req, res) => {
   try {
     const platform = req.params.platform;
+    if (!ENDPOINTS[platform]) {
+      return res.status(400).json({ ok: false, error: 'Platform tidak valid', valid: Object.keys(ENDPOINTS) });
+    }
     const url = req.query.url;
-    if (!url) return res.status(400).json({ ok: false, error: 'Query ?url= wajib' });
-    const endpoint = ENDPOINTS[platform] || platform;
-    const raw = await callJerexd(endpoint, url);
-    res.json({ ok: true, endpoint, raw });
+    validateUrl(url);
+    const raw = await callJerexd(ENDPOINTS[platform], url);
+    res.json({ ok: true, endpoint: ENDPOINTS[platform], raw });
   } catch (e) {
-    res.status(500).json({ ok: false, error: e.message });
+    const code = /URL|Host|Protocol/.test(e.message) ? 400 : 500;
+    res.status(code).json({ ok: false, error: e.message });
   }
 });
 
-/* ============ API: PLATFORMS ============ */
+/* ---------- PLATFORMS ---------- */
 app.get('/platforms', (req, res) => {
   res.json({ ok: true, platforms: Object.keys(ENDPOINTS), count: Object.keys(ENDPOINTS).length });
 });
 
-/* ============ API: HEALTH ============ */
+/* ---------- HEALTH ---------- */
 app.get('/health', (req, res) => {
   res.json({
     ok: true,
     service: 'ndratik',
-    version: '5.1',
+    version: '5.2',
+    uptime: Math.round(process.uptime()),
     ts: Date.now(),
     sources: { jerexd: !!JEREXD_KEY, apify: !!APIFY_TOKEN }
   });
 });
 
-/* ============ SERVE FRONTEND ============ */
-app.use(express.static(path.join(__dirname, 'public')));
+/* ---------- STATIC ---------- */
+app.use(express.static(path.join(__dirname, 'public'), {
+  maxAge: process.env.NODE_ENV === 'production' ? '7d' : 0,
+  setHeaders(res, filePath) {
+    if (/\.(html)$/.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
+  }
+}));
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+/* ---------- 404 & ERROR ---------- */
+app.use((req, res) => res.status(404).json({ ok: false, error: 'Not found' }));
+app.use((err, req, res, next) => {
+  console.error('Unhandled:', err);
+  res.status(500).json({ ok: false, error: 'Internal server error' });
 });
 
-app.listen(PORT, () => {
-  console.log('');
-  console.log('  ███ NDRATIK v5.1 ███');
-  console.log('  ✅ http://localhost:' + PORT);
-  console.log('  🔗 Jerexd: ' + (JEREXD_KEY ? 'OK' : 'MISSING'));
-  console.log('  🔗 Apify: ' + (APIFY_TOKEN ? 'OK' : 'MISSING'));
-  console.log('  📡 Platforms: ' + Object.keys(ENDPOINTS).length);
-  console.log('');
+/* ---------- GRACEFUL SHUTDOWN ---------- */
+const server = app.listen(PORT, () => {
+  console.log(`
+  ███ NDRATIK v5.2 ███
+  ✅ http://localhost:${PORT}
+  🔗 Jerexd: ${JEREXD_KEY ? 'OK' : 'MISSING'}
+  🔗 Apify : ${APIFY_TOKEN ? 'OK' : 'MISSING'}
+  📡 Platforms: ${Object.keys(ENDPOINTS).length}
+  `);
 });
+function shutdown(signal) {
+  console.log(`\n${signal} received, shutting down...`);
+  server.close(() => {
+    console.log('Server closed');
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(1), 10000).unref();
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('unhandledRejection', err => console.error('Unhandled rejection:', err));
