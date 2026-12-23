@@ -20,6 +20,23 @@ app.use(express.json({ limit: '1mb' }));
 
 const httpClient = axios.create({ timeout: 20000 });
 
+/* ---------- BATAS SPAM ---------- */
+/* per IP per menit. Disimpan di memori, jadi hanya berlaku per instance Vercel */
+const hits = new Map();
+function limit(name, max) {
+  return (req, res, next) => {
+    const ip = String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '').split(',')[0];
+    const key = name + ip, now = Date.now();
+    let h = hits.get(key);
+    if (!h || now > h.reset) h = { n: 0, reset: now + 60000 };
+    h.n++;
+    if (hits.size > 5000) hits.clear();
+    hits.set(key, h);
+    if (h.n > max) return res.status(429).json({ ok: false, error: 'Terlalu banyak permintaan, tunggu 1 menit' });
+    next();
+  };
+}
+
 /* ---------- DB AUTH ---------- */
 /* FIREBASE_SERVICE_ACCOUNT = isi file JSON service account (env Vercel, jangan di-commit).
    Dengan ini server tetap bisa baca/tulis walau rules database dikunci. */
@@ -173,7 +190,7 @@ function isMediaUrl(url, key) {
 }
 
 /* ---------- NORMALIZE ---------- */
-function normalize(data, platform, sourceUrl) {
+function normalize(data, platform, sourceUrl, audioOnly) {
   if (!data || typeof data !== 'object') return { ok: false, error: 'Empty response' };
   if (data.ok === false || data.status === false)
     return { ok: false, error: data.error || data.message || 'API error' };
@@ -197,6 +214,10 @@ function normalize(data, platform, sourceUrl) {
   function addFormat(label, type, url, size) {
     if (!isUrl(url) || seen.has(url)) return;
     seen.add(url);
+    if (audioOnly) {
+      type = 'audio/mpeg';
+      if (!label || label === 'File') label = 'Audio MP3';
+    }
     formats.push({
       label: label || 'File',
       type: type || 'video/mp4',
@@ -427,6 +448,7 @@ app.put('/api/config', requireAdmin, async (req, res) => {
       maintenance: !!body.maintenance,
       appVersion: String(body.appVersion || '').slice(0, 20),
       samples: cleanSamples(body.samples),
+      disabled: (Array.isArray(body.disabled) ? body.disabled : []).filter(x => /^[a-z]{1,20}$/.test(x)).slice(0, 40),
       updatedAt: Date.now()
     });
     res.json({ ok: true });
@@ -460,10 +482,10 @@ app.get('/api/platforms', (req, res) => {
 });
 
 /* ---------- DOWNLOAD (resolve URL) ---------- */
-app.post('/api/download/:platform', async (req, res) => {
+app.post('/api/download/:platform', limit('dl', 20), async (req, res) => {
   try {
     const platform = (req.params.platform || 'aio').toLowerCase();
-    const { url } = req.body || {};
+    const { url, audio } = req.body || {};
     validateUrl(url);
 
     let detected, endpoint;
@@ -479,6 +501,18 @@ app.post('/api/download/:platform', async (req, res) => {
       endpoint = ENDPOINTS.aio;
     }
 
+    let cfg = null;
+    try { cfg = await dbGet('config'); } catch {}
+    if (cfg && cfg.maintenance) return res.status(503).json({ ok: false, error: 'Sedang maintenance' });
+    const off = (cfg && cfg.disabled) || [];
+    if (off.includes(detected) || off.includes(detectPlatform(url))) {
+      return res.status(503).json({ ok: false, error: 'Platform ini sedang dinonaktifkan' });
+    }
+
+    /* tombol "Audio saja": hanya untuk link YouTube */
+    const audioOnly = !!audio && detectPlatform(url) === 'youtube';
+    if (audioOnly) endpoint = ENDPOINTS.ytmp3;
+
     let raw, source = 'jerexd';
     try {
       raw = await callJerexd(endpoint, url, detected);
@@ -487,6 +521,7 @@ app.post('/api/download/:platform', async (req, res) => {
       }
     } catch (e) {
       console.warn('Jerexd failed:', e.message);
+      if (audioOnly) return res.status(502).json({ ok: false, error: 'Audio gagal diambil, coba lagi nanti' });
       source = 'apify';
       try { raw = await callApify(url); }
       catch (e2) {
@@ -494,7 +529,7 @@ app.post('/api/download/:platform', async (req, res) => {
       }
     }
 
-    const normalized = normalize(raw, detected, url);
+    const normalized = normalize(raw, detected, url, audioOnly);
     normalized.source = source;
     res.json(normalized);
   } catch (e) {
@@ -504,7 +539,7 @@ app.post('/api/download/:platform', async (req, res) => {
 });
 
 /* ---------- PROXY DOWNLOAD ---------- */
-app.get('/api/proxy', async (req, res) => {
+app.get('/api/proxy', limit('px', 40), async (req, res) => {
   try {
     const target = req.query.url;
     const filename = String(req.query.filename || 'ndratik-file').replace(/[^\w.\-]/g, '_');
@@ -521,7 +556,9 @@ app.get('/api/proxy', async (req, res) => {
         'Accept': '*/*',
         'Accept-Language': 'en-US,en;q=0.9'
       },
-      validateStatus: () => true
+      validateStatus: () => true,
+      /* redirect ke alamat internal juga ditolak */
+      beforeRedirect: o => validateUrl(o.href)
     });
 
     if (upstream.status >= 400) {
