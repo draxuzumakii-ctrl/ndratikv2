@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Admin — NDRATIK v4.2</title>
+<title>Admin — NDRATIK v4.3</title>
 <meta name="robots" content="noindex,nofollow" />
 <meta name="theme-color" content="#08090B" />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -14,79 +14,132 @@
   --accent: #E53945; --accent-2: #FF5A67; --accent-glow: rgba(229,57,69,0.45);
   --text: #F5F5F5; --muted: #92949B;
   --border: rgba(255,255,255,0.09); --border-2: rgba(255,255,255,0.14);
-  --ok: #3ddc97; --err: #ff5a67;
+  --ok: #3ddc97; --err: #ff5a67; --warn: #ffb84d;
   --radius: 16px; --font: 'Inter', system-ui, sans-serif;
 }
+html[data-mode="light"] {
+  --bg: #F5F6F8; --surface: #FFFFFF; --surface-2: #EEF0F3;
+  --glass: rgba(0,0,0,0.035); --glass-2: rgba(0,0,0,0.06);
+  --text: #14161A; --muted: #6B6E76;
+  --border: rgba(0,0,0,0.10); --border-2: rgba(0,0,0,0.16);
+}
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.55; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.55; -webkit-font-smoothing: antialiased; overflow-x: hidden; transition: background .3s, color .3s; }
 body::before { content: ''; position: fixed; inset: 0; background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(229,57,69,0.14), transparent 60%); pointer-events: none; z-index: 0; }
-.wrap { max-width: 1040px; margin: 0 auto; padding: 24px 16px 120px; position: relative; z-index: 1; }
+html[data-mode="light"] body::before { background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(229,57,69,0.10), transparent 60%); }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 20px 16px 120px; position: relative; z-index: 1; }
 
-.header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; gap: 14px; flex-wrap: wrap; }
+/* ---------- HEADER ---------- */
+.header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; gap: 14px; flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.brand-logo { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 17px; box-shadow: 0 4px 16px var(--accent-glow); flex-shrink: 0; }
+.brand-logo { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 18px; box-shadow: 0 4px 16px var(--accent-glow); flex-shrink: 0; }
 .brand-text { min-width: 0; }
-.brand-text strong { display: block; font-size: 16px; font-weight: 800; }
+.brand-text strong { display: block; font-size: 16px; font-weight: 800; letter-spacing: -.01em; }
 .brand-text small { font-size: 11px; color: var(--muted); }
 .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.badge-admin { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; background: rgba(229,57,69,0.15); border: 1px solid rgba(229,57,69,0.3); border-radius: 100px; font-size: 11px; font-weight: 700; color: var(--accent); max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge-admin { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; background: rgba(229,57,69,0.15); border: 1px solid rgba(229,57,69,0.3); border-radius: 100px; font-size: 11px; font-weight: 700; color: var(--accent); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .badge-admin svg { width: 12px; height: 12px; flex-shrink: 0; }
-.btn-logout { padding: 8px 14px; border-radius: 10px; background: var(--glass); border: 1px solid var(--border); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; }
+.icon-btn { width: 36px; height: 36px; border-radius: 10px; background: var(--glass); border: 1px solid var(--border); color: var(--text); cursor: pointer; display: grid; place-items: center; transition: background .15s, transform .1s; }
+.icon-btn:hover { background: var(--glass-2); }
+.icon-btn:active { transform: scale(0.94); }
+.icon-btn svg { width: 16px; height: 16px; }
+.btn-logout { padding: 9px 14px; border-radius: 10px; background: var(--glass); border: 1px solid var(--border); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; transition: background .15s; }
 .btn-logout:hover { background: var(--glass-2); }
 
-.tabs { display: flex; gap: 4px; margin-bottom: 18px; background: rgba(18,20,24,0.7); backdrop-filter: blur(20px); padding: 5px; border-radius: 14px; border: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+/* ---------- TABS ---------- */
+.tabs { display: flex; gap: 4px; margin-bottom: 18px; background: rgba(18,20,24,0.7); backdrop-filter: blur(20px); padding: 5px; border-radius: 14px; border: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; position: sticky; top: 8px; z-index: 50; }
+html[data-mode="light"] .tabs { background: rgba(255,255,255,0.75); }
 .tabs::-webkit-scrollbar { display: none; }
-.tab { flex-shrink: 0; padding: 9px 16px; border-radius: 10px; font-size: 12px; font-weight: 700; color: var(--muted); border: none; background: transparent; cursor: pointer; }
+.tab { flex-shrink: 0; padding: 9px 16px; border-radius: 10px; font-size: 12px; font-weight: 700; color: var(--muted); border: none; background: transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: color .15s, background .15s; }
+.tab:hover { color: var(--text); }
 .tab.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; box-shadow: 0 4px 14px var(--accent-glow); }
+.tab svg { width: 14px; height: 14px; }
 
+/* ---------- CARD ---------- */
 .card { background: rgba(18,20,24,0.72); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; position: relative; overflow: hidden; }
+html[data-mode="light"] .card { background: rgba(255,255,255,0.85); }
 .card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--accent), transparent); opacity: 0.5; }
 .card h2 { font-size: 14px; font-weight: 800; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
 .card h2 svg { width: 16px; height: 16px; color: var(--accent); flex-shrink: 0; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.card-head h2 { margin-bottom: 0; }
 
+/* ---------- STATS ---------- */
 .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
-.stat-card { background: rgba(18,20,24,0.72); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+.stat-card { background: rgba(18,20,24,0.72); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: 14px; padding: 14px; transition: transform .15s, border-color .15s; }
+html[data-mode="light"] .stat-card { background: rgba(255,255,255,0.85); }
+.stat-card:hover { transform: translateY(-2px); border-color: var(--border-2); }
 .stat-icon { width: 32px; height: 32px; border-radius: 9px; background: rgba(229,57,69,0.12); display: grid; place-items: center; color: var(--accent); margin-bottom: 8px; }
 .stat-icon svg { width: 15px; height: 15px; }
-.stat-value { font-size: 22px; font-weight: 900; line-height: 1; margin-bottom: 4px; }
+.stat-value { font-size: 24px; font-weight: 900; line-height: 1; margin-bottom: 4px; letter-spacing: -.02em; }
 .stat-label { font-size: 11px; color: var(--muted); font-weight: 600; }
 
+/* ---------- FORM ---------- */
 .field { margin-bottom: 12px; }
 .field label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 5px; }
 .field small { display: block; font-size: 11px; color: var(--muted); margin-bottom: 7px; line-height: 1.5; }
-.input, select { width: 100%; padding: 11px 13px; background: var(--glass); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 13px; font-family: var(--font); outline: none; }
-.input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+.input, select, textarea { width: 100%; padding: 11px 13px; background: var(--glass); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 13px; font-family: var(--font); outline: none; transition: border-color .15s, box-shadow .15s; }
+.input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+textarea { resize: vertical; min-height: 80px; }
 select option { background: var(--surface); color: var(--text); }
-.file-input { width: 100%; padding: 10px; background: var(--glass); border: 1px dashed var(--border-2); border-radius: 10px; color: var(--muted); cursor: pointer; font-size: 12px; }
+.file-input { width: 100%; padding: 10px; background: var(--glass); border: 1px dashed var(--border-2); border-radius: 10px; color: var(--muted); cursor: pointer; font-size: 12px; transition: border-color .15s, background .15s; }
+.file-input:hover { border-color: var(--accent); background: var(--glass-2); }
 .file-input::file-selector-button { padding: 6px 11px; margin-right: 10px; background: var(--accent); color: #fff; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 12px; }
+.form-row { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.input-group { position: relative; }
+.input-group .input { padding-right: 36px; }
+.input-group .clear-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; border-radius: 6px; border: none; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; }
+.input-group .clear-btn:hover { background: var(--glass-2); color: var(--text); }
+.input-group .clear-btn svg { width: 12px; height: 12px; }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 18px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; border: none; }
+/* ---------- BUTTON ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 18px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; border: none; transition: transform .1s, opacity .15s, background .15s; }
+.btn:active { transform: scale(0.97); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; box-shadow: 0 4px 16px var(--accent-glow); }
-.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-ghost { background: var(--glass); border: 1px solid var(--border); color: var(--text); }
+.btn-ghost:hover { background: var(--glass-2); }
 .btn-danger { background: rgba(255,90,103,0.15); border: 1px solid rgba(255,90,103,0.3); color: var(--err); }
+.btn-danger:hover { background: rgba(255,90,103,0.25); }
 .btn-sm { padding: 6px 10px; font-size: 11px; border-radius: 8px; }
+.btn svg { width: 14px; height: 14px; }
 
+/* ---------- SEARCH / FILTER BAR ---------- */
+.toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.toolbar .input { flex: 1; min-width: 160px; }
+.toolbar select { flex: 0 0 auto; width: auto; min-width: 110px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 100px; font-size: 10px; font-weight: 700; background: var(--glass); border: 1px solid var(--border); color: var(--muted); }
+.chip.ok { color: var(--ok); border-color: rgba(61,220,151,0.4); background: rgba(61,220,151,0.1); }
+.chip.err { color: var(--err); border-color: rgba(255,90,103,0.4); background: rgba(255,90,103,0.1); }
+.chip.warn { color: var(--warn); border-color: rgba(255,184,77,0.4); background: rgba(255,184,77,0.1); }
+
+/* ---------- TOOLS LIST ---------- */
 .tools-list { display: flex; flex-direction: column; gap: 8px; }
-.tool-row { display: flex; align-items: center; gap: 10px; padding: 11px 12px; background: var(--glass); border: 1px solid var(--border); border-radius: 11px; flex-wrap: wrap; }
+.tool-row { display: flex; align-items: center; gap: 10px; padding: 11px 12px; background: var(--glass); border: 1px solid var(--border); border-radius: 11px; flex-wrap: wrap; transition: border-color .15s, background .15s; }
+.tool-row:hover { border-color: var(--border-2); background: var(--glass-2); }
+.tool-row.selected { border-color: var(--accent); background: rgba(229,57,69,0.06); }
+.tool-check { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
 .tool-icon { width: 34px; height: 34px; border-radius: 9px; background: rgba(229,57,69,0.12); display: grid; place-items: center; color: var(--accent); flex-shrink: 0; }
 .tool-icon svg { width: 16px; height: 16px; }
-.tool-info { flex: 1; min-width: 100px; }
+.tool-info { flex: 1; min-width: 120px; }
 .tool-id { font-size: 12px; font-weight: 700; font-family: monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tool-meta { font-size: 10px; color: var(--muted); margin-top: 2px; }
+.tool-meta { font-size: 10px; color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .tool-actions { display: flex; gap: 6px; flex-shrink: 0; }
 
-.apikey-row { display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--glass); border: 1px solid var(--border); border-radius: 11px; margin-bottom: 8px; flex-wrap: wrap; }
+/* ---------- API KEY ---------- */
+.apikey-row { display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--glass); border: 1px solid var(--border); border-radius: 11px; margin-bottom: 8px; flex-wrap: wrap; transition: border-color .15s; }
+.apikey-row:focus-within { border-color: var(--border-2); }
 .apikey-platform { width: 34px; height: 34px; border-radius: 9px; background: rgba(229,57,69,0.12); display: grid; place-items: center; flex-shrink: 0; }
 .apikey-platform svg { width: 16px; height: 16px; color: var(--accent); }
 .apikey-info { flex: 1; min-width: 100px; }
-.apikey-name { font-size: 12px; font-weight: 700; }
+.apikey-name { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
 .apikey-desc { font-size: 10px; color: var(--muted); }
-.apikey-input { flex: 1 1 100%; min-width: 100%; padding: 9px 11px; background: var(--glass-2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 12px; font-family: monospace; outline: none; }
+.apikey-input { flex: 1 1 100%; min-width: 100%; padding: 9px 11px; background: var(--glass-2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 12px; font-family: monospace; outline: none; transition: border-color .15s; }
 .apikey-input:focus { border-color: var(--accent); }
 .apikey-input.has-value { border-color: rgba(61,220,151,0.5); }
 .apikey-save { padding: 9px 14px; font-size: 11px; border-radius: 8px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; font-weight: 700; border: none; cursor: pointer; flex-shrink: 0; }
 
+/* ---------- ACTIVITY ---------- */
 .activity-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; }
 .activity-item { display: flex; align-items: center; gap: 9px; padding: 9px 11px; background: var(--glass); border-radius: 9px; font-size: 11px; }
 .activity-icon { width: 24px; height: 24px; border-radius: 6px; background: rgba(229,57,69,0.12); display: grid; place-items: center; color: var(--accent); flex-shrink: 0; }
@@ -94,6 +147,7 @@ select option { background: var(--surface); color: var(--text); }
 .activity-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .activity-time { color: var(--muted); font-size: 10px; flex-shrink: 0; }
 
+/* ---------- RANKING ---------- */
 .ranking-list { display: flex; flex-direction: column; gap: 7px; }
 .ranking-item { display: flex; align-items: center; gap: 9px; padding: 9px 11px; background: var(--glass); border-radius: 9px; }
 .ranking-pos { width: 24px; height: 24px; border-radius: 7px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 11px; flex-shrink: 0; }
@@ -105,22 +159,57 @@ select option { background: var(--surface); color: var(--text); }
 .ranking-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
 .ranking-count { font-size: 11px; font-weight: 700; color: var(--accent); min-width: 32px; text-align: right; }
 
+/* ---------- EMPTY / SKELETON ---------- */
 .empty { text-align: center; padding: 28px 16px; color: var(--muted); }
+.empty svg { width: 36px; height: 36px; opacity: 0.4; margin-bottom: 8px; }
 .empty p { font-size: 12px; }
+.skeleton { background: linear-gradient(90deg, var(--glass) 25%, var(--glass-2) 50%, var(--glass) 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; border-radius: 9px; height: 48px; margin-bottom: 8px; }
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
+/* ---------- TOAST ---------- */
 .toast-wrap { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 300; display: flex; flex-direction: column; gap: 8px; pointer-events: none; padding: 0 16px; width: 100%; max-width: 380px; align-items: center; }
-.toast { padding: 11px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; box-shadow: 0 24px 64px rgba(0,0,0,0.6); font-size: 12px; font-weight: 500; animation: toastIn .3s; pointer-events: auto; max-width: 100%; }
+.toast { padding: 11px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 11px; box-shadow: 0 24px 64px rgba(0,0,0,0.35); font-size: 12px; font-weight: 500; animation: toastIn .3s; pointer-events: auto; max-width: 100%; display: flex; align-items: center; gap: 8px; }
 .toast.ok { border-color: rgba(61,220,151,0.4); }
 .toast.err { border-color: rgba(255,90,103,0.4); }
+.toast.warn { border-color: rgba(255,184,77,0.4); }
+.toast svg { width: 14px; height: 14px; flex-shrink: 0; }
+.toast.ok svg { color: var(--ok); }
+.toast.err svg { color: var(--err); }
+.toast.warn svg { color: var(--warn); }
 @keyframes toastIn { from { opacity: 0; transform: translateY(20px) scale(0.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
+/* ---------- LOGIN ---------- */
 .login-screen { position: fixed; inset: 0; z-index: 200; background: rgba(8,9,11,0.96); backdrop-filter: blur(20px); display: none; align-items: center; justify-content: center; padding: 20px; }
 .login-screen.open { display: flex; }
 .login-box { max-width: 380px; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 28px 22px; text-align: center; }
 .login-box .brand-logo { width: 54px; height: 54px; font-size: 22px; margin: 0 auto 14px; border-radius: 15px; }
 .login-box h1 { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
 .login-box p { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+.login-error { color: var(--err); font-size: 11px; margin-top: 8px; min-height: 14px; }
 
+/* ---------- MODAL ---------- */
+.modal-overlay { position: fixed; inset: 0; z-index: 250; background: rgba(0,0,0,0.6); backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 20px; animation: fadeIn .2s; }
+.modal-overlay.open { display: flex; }
+.modal { max-width: 420px; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 22px; box-shadow: 0 32px 80px rgba(0,0,0,0.5); animation: modalIn .25s; }
+.modal h3 { font-size: 16px; font-weight: 800; margin-bottom: 8px; }
+.modal p { font-size: 12px; color: var(--muted); margin-bottom: 18px; line-height: 1.6; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modalIn { from { opacity: 0; transform: scale(0.95) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
+/* ---------- PROGRESS ---------- */
+.progress { height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; margin-top: 10px; display: none; }
+.progress.show { display: block; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); width: 0%; transition: width .2s; }
+
+/* ---------- BANNER PREVIEW ---------- */
+.banner-preview { padding: 10px 14px; border-radius: 10px; background: rgba(229,57,69,0.12); border: 1px solid rgba(229,57,69,0.3); color: var(--accent); font-size: 12px; font-weight: 600; margin-top: 8px; display: none; }
+.banner-preview.show { display: block; }
+
+/* ---------- KBD ---------- */
+kbd { padding: 2px 6px; background: var(--glass-2); border: 1px solid var(--border); border-radius: 5px; font-size: 10px; font-family: monospace; color: var(--muted); }
+
+/* ---------- RESPONSIVE ---------- */
 @media (min-width: 640px) {
   .stats-grid { grid-template-columns: repeat(4, 1fr); }
   .wrap { padding: 36px 24px 120px; }
@@ -129,6 +218,7 @@ select option { background: var(--surface); color: var(--text); }
   .card { padding: 22px; }
   .card h2 { font-size: 15px; }
   .tab { font-size: 13px; padding: 10px 18px; }
+  .form-row { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 480px) {
   .header { flex-direction: column; align-items: stretch; }
@@ -136,6 +226,7 @@ select option { background: var(--surface); color: var(--text); }
   .ranking-bar { display: none; }
   .tool-actions { width: 100%; margin-top: 6px; }
   .tool-actions .btn { flex: 1; }
+  .tabs { top: 4px; }
 }
 </style>
 
@@ -159,6 +250,7 @@ window.NFB = { app, auth, signInWithEmailAndPassword, signOut, onAuthStateChange
 </head>
 <body>
 
+<!-- LOGIN -->
 <div class="login-screen open" id="loginScreen">
   <div class="login-box">
     <div class="brand-logo">A</div>
@@ -173,109 +265,149 @@ window.NFB = { app, auth, signInWithEmailAndPassword, signOut, onAuthStateChange
       <input type="password" class="input" id="loginPassword" placeholder="••••••••" autocomplete="current-password" />
     </div>
     <button class="btn btn-primary" id="loginBtn" style="width:100%">Masuk</button>
+    <div class="login-error" id="loginError"></div>
   </div>
 </div>
 
+<!-- MAIN -->
 <div class="wrap" id="adminMain" style="display:none">
   <div class="header">
     <div class="brand">
       <div class="brand-logo">A</div>
       <div class="brand-text">
         <strong>Admin Panel</strong>
-        <small>NDRATIK v4.2 · Realtime DB</small>
+        <small>NDRATIK v4.3 · Realtime DB</small>
       </div>
     </div>
     <div class="header-right">
-      <div class="badge-admin">
+      <div class="badge-admin" title="">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         <span id="adminEmail">Admin</span>
       </div>
+      <button class="icon-btn" id="themeBtn" title="Ganti tema (Ctrl+T)">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      </button>
       <button class="btn-logout" id="logoutBtn">Keluar</button>
     </div>
   </div>
 
-  <div class="tabs">
-    <button class="tab active" data-tab="dashboard">Dashboard</button>
-    <button class="tab" data-tab="tools">Tools</button>
-    <button class="tab" data-tab="apikeys">API Keys</button>
-    <button class="tab" data-tab="config">Config</button>
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="dashboard" role="tab"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Dashboard</button>
+    <button class="tab" data-tab="tools" role="tab"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Tools</button>
+    <button class="tab" data-tab="apikeys" role="tab"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>API Keys</button>
+    <button class="tab" data-tab="config" role="tab"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Config</button>
   </div>
 
+  <!-- DASHBOARD -->
   <div id="tab-dashboard">
     <div class="stats-grid">
       <div class="stat-card">
         <div class="stat-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-        <div class="stat-value" id="statTotalUsers">0</div>
+        <div class="stat-value" id="statTotalUsers">—</div>
         <div class="stat-label">Total Pengguna</div>
       </div>
       <div class="stat-card">
         <div class="stat-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
-        <div class="stat-value" id="statActiveToday">0</div>
+        <div class="stat-value" id="statActiveToday">—</div>
         <div class="stat-label">Aktif Hari Ini</div>
       </div>
       <div class="stat-card">
         <div class="stat-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg></div>
-        <div class="stat-value" id="statTotalDownloads">0</div>
+        <div class="stat-value" id="statTotalDownloads">—</div>
         <div class="stat-label">Total Download</div>
       </div>
       <div class="stat-card">
         <div class="stat-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></div>
-        <div class="stat-value" id="statTotalTools">0</div>
+        <div class="stat-value" id="statTotalTools">—</div>
         <div class="stat-label">Total Tools</div>
       </div>
     </div>
 
     <div class="card">
-      <h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg> Tools Paling Sering Dipakai</h2>
-      <div class="ranking-list" id="rankingList"><div class="empty"><p>Memuat...</p></div></div>
+      <div class="card-head">
+        <h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg> Tools Paling Sering Dipakai</h2>
+        <button class="btn btn-ghost btn-sm" id="refreshDashboard">↻ Refresh</button>
+      </div>
+      <div class="ranking-list" id="rankingList"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
     </div>
 
     <div class="card">
-      <h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Aktivitas Terbaru</h2>
-      <div class="activity-list" id="activityList"><div class="empty"><p>Memuat...</p></div></div>
+      <div class="card-head">
+        <h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Aktivitas Terbaru</h2>
+        <button class="btn btn-ghost btn-sm" id="clearActivity">Bersihkan</button>
+      </div>
+      <div class="activity-list" id="activityList"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
     </div>
   </div>
 
+  <!-- TOOLS -->
   <div id="tab-tools" style="display:none">
     <div class="card">
       <h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg> Upload Tool HTML</h2>
-      <div class="field">
-        <label>ID Tool</label>
-        <small>Huruf kecil, angka, dash. Contoh: media-converter</small>
-        <input type="text" class="input" id="toolId" placeholder="my-tool" />
-      </div>
-      <div class="field">
-        <label>File HTML</label>
-        <small>Maks 500 KB</small>
-        <input type="file" class="file-input" id="toolFile" accept=".html,text/html" />
+      <div class="form-row">
+        <div class="field">
+          <label>ID Tool</label>
+          <small>Huruf kecil, angka, dash. Contoh: media-converter</small>
+          <input type="text" class="input" id="toolId" placeholder="my-tool" />
+        </div>
+        <div class="field">
+          <label>File HTML</label>
+          <small>Maks 500 KB · Tidak boleh script eksternal / eval / document.cookie</small>
+          <input type="file" class="file-input" id="toolFile" accept=".html,text/html" />
+        </div>
       </div>
       <button class="btn btn-primary" id="uploadBtn" style="width:100%">Upload Tool</button>
+      <div class="progress" id="uploadProgress"><div class="progress-bar" id="uploadProgressBar"></div></div>
     </div>
 
     <div class="card">
-      <h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg> Daftar Tools</h2>
-      <div class="tools-list" id="toolsList"><div class="empty"><p>Memuat...</p></div></div>
+      <div class="card-head">
+        <h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg> Daftar Tools</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm" id="selectAllBtn">Pilih Semua</button>
+          <button class="btn btn-danger btn-sm" id="bulkDeleteBtn" disabled>Hapus Terpilih (<span id="bulkCount">0</span>)</button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="input-group" style="flex:1">
+          <input type="text" class="input" id="toolSearch" placeholder="Cari ID tool..." />
+          <button class="clear-btn" id="toolSearchClear" style="display:none"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+        <select id="toolSort">
+          <option value="newest">Terbaru</option>
+          <option value="oldest">Terlama</option>
+          <option value="name">Nama A-Z</option>
+          <option value="size">Ukuran</option>
+        </select>
+      </div>
+      <div class="tools-list" id="toolsList"><div class="skeleton"></div><div class="skeleton"></div></div>
     </div>
   </div>
 
+  <!-- API KEYS -->
   <div id="tab-apikeys" style="display:none">
     <div class="card">
-      <h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg> API Key Manager</h2>
+      <div class="card-head">
+        <h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg> API Key Manager</h2>
+        <button class="btn btn-ghost btn-sm" id="toggleKeysVisibility">Tampilkan Semua</button>
+      </div>
       <div class="field">
         <label>Kelola API key per platform</label>
         <small>Isi API key untuk layanan downloader yang kamu pakai. Tersimpan di Realtime Database.</small>
       </div>
-      <div id="apikeysList"><div class="empty"><p>Memuat...</p></div></div>
+      <div id="apikeysList"><div class="skeleton"></div><div class="skeleton"></div></div>
     </div>
   </div>
 
+  <!-- CONFIG -->
   <div id="tab-config" style="display:none">
     <div class="card">
       <h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Konfigurasi Aplikasi</h2>
       <div class="field">
         <label>Broadcast Banner</label>
         <small>Pesan yang muncul di atas halaman untuk semua pengguna.</small>
-        <input type="text" class="input" id="bannerText" placeholder="Contoh: Maintenance 20 Des 2025 pukul 02:00 WIB" />
+        <input type="text" class="input" id="bannerText" placeholder="Contoh: Maintenance 20 Des 2025 pukul 02:00 WIB" maxlength="200" />
+        <div class="banner-preview" id="bannerPreview"></div>
       </div>
       <div class="field">
         <label>Maintenance Mode</label>
@@ -285,46 +417,117 @@ window.NFB = { app, auth, signInWithEmailAndPassword, signOut, onAuthStateChange
           <option value="true">Aktif (Maintenance)</option>
         </select>
       </div>
+      <div class="field">
+        <label>Versi Aplikasi</label>
+        <small>Ditampilkan di footer aplikasi pengguna.</small>
+        <input type="text" class="input" id="appVersion" placeholder="v4.3" maxlength="20" />
+      </div>
       <button class="btn btn-primary" id="saveConfigBtn" style="width:100%">Simpan Konfigurasi</button>
+      <button class="btn btn-ghost" id="exportConfigBtn" style="width:100%;margin-top:8px">Export Config (JSON)</button>
     </div>
   </div>
 </div>
 
+<!-- TOAST -->
 <div class="toast-wrap" id="toastWrap"></div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3 id="modalTitle">Konfirmasi</h3>
+    <p id="modalMessage"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="modalCancel">Batal</button>
+      <button class="btn btn-danger" id="modalConfirm">Hapus</button>
+    </div>
+  </div>
+</div>
 
 <script>
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 const DB = 'https://ndraapp-71d53-default-rtdb.firebaseio.com';
 
+/* ---------- UTIL ---------- */
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
 function toast(msg, type = 'ok') {
+  const icons = {
+    ok: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>',
+    err: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>',
+    warn: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+  };
   const el = document.createElement('div');
   el.className = 'toast ' + type;
-  el.textContent = msg;
+  el.innerHTML = icons[type] + '<span>' + esc(msg) + '</span>';
   $('#toastWrap').appendChild(el);
-  setTimeout(() => el.remove(), 3500);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 300); }, 3200);
 }
+function confirmModal(title, msg, onConfirm, confirmText = 'Hapus') {
+  $('#modalTitle').textContent = title;
+  $('#modalMessage').textContent = msg;
+  $('#modalConfirm').textContent = confirmText;
+  $('#modalOverlay').classList.add('open');
+  const close = () => { $('#modalOverlay').classList.remove('open'); $('#modalConfirm').onclick = null; };
+  $('#modalCancel').onclick = close;
+  $('#modalOverlay').onclick = e => { if (e.target.id === 'modalOverlay') close(); };
+  $('#modalConfirm').onclick = () => { close(); onConfirm(); };
+}
+
 async function dbGet(path) { const res = await fetch(DB + '/' + path + '.json'); return res.json(); }
 async function dbPut(path, data) { await fetch(DB + '/' + path + '.json', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); }
 async function dbDelete(path) { await fetch(DB + '/' + path + '.json', { method: 'DELETE' }); }
 
 function waitFB(cb) { if (window.NFB) cb(window.NFB); else setTimeout(() => waitFB(cb), 50); }
 
+/* ---------- THEME ---------- */
+const THEME_KEY = 'ndratik-admin-theme';
+function applyTheme(mode) {
+  document.documentElement.setAttribute('data-mode', mode);
+  localStorage.setItem(THEME_KEY, mode);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = mode === 'dark' ? '#08090B' : '#F5F6F8';
+}
+applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+$('#themeBtn').addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-mode');
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+});
+
+/* ---------- AUTH ---------- */
 waitFB(({ auth, signInWithEmailAndPassword, signOut, onAuthStateChanged }) => {
   $('#loginBtn').addEventListener('click', async () => {
     const email = $('#loginEmail').value.trim();
     const pass = $('#loginPassword').value;
-    if (!email || !pass) { toast('Email & password wajib', 'err'); return; }
-    try { await signInWithEmailAndPassword(auth, email, pass); toast('Login berhasil'); }
-    catch (e) { toast('Email atau password salah', 'err'); }
+    const errEl = $('#loginError');
+    errEl.textContent = '';
+    if (!email || !pass) { errEl.textContent = 'Email & password wajib diisi'; return; }
+    const btn = $('#loginBtn');
+    btn.disabled = true; btn.textContent = 'Memproses...';
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+      toast('Login berhasil');
+    } catch (e) {
+      errEl.textContent = 'Email atau password salah';
+    } finally {
+      btn.disabled = false; btn.textContent = 'Masuk';
+    }
   });
   $('#loginPassword').addEventListener('keydown', e => { if (e.key === 'Enter') $('#loginBtn').click(); });
-  $('#logoutBtn').addEventListener('click', async () => { await signOut(auth); toast('Logout'); });
+  $('#logoutBtn').addEventListener('click', async () => {
+    confirmModal('Keluar dari admin?', 'Kamu harus login lagi untuk mengakses panel ini.', async () => {
+      await signOut(auth); toast('Logout berhasil');
+    }, 'Keluar');
+  });
   onAuthStateChanged(auth, user => {
     if (user) {
       $('#loginScreen').classList.remove('open');
       $('#adminMain').style.display = 'block';
       $('#adminEmail').textContent = user.email;
+      $('#adminEmail').title = user.email;
       loadDashboard();
     } else {
       $('#loginScreen').classList.add('open');
@@ -333,6 +536,7 @@ waitFB(({ auth, signInWithEmailAndPassword, signOut, onAuthStateChanged }) => {
   });
 });
 
+/* ---------- TABS ---------- */
 $$('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
     $$('.tab').forEach(t => t.classList.remove('active'));
@@ -348,6 +552,7 @@ $$('.tab').forEach(tab => {
   });
 });
 
+/* ---------- DASHBOARD ---------- */
 async function loadDashboard() {
   try {
     const [users, downloads, tools, usage, activity] = await Promise.all([
@@ -369,14 +574,14 @@ async function loadDashboard() {
 
     const ranking = $('#rankingList');
     if (!usage || !Object.keys(usage).length) {
-      ranking.innerHTML = '<div class="empty"><p>Belum ada data</p></div>';
+      ranking.innerHTML = emptyState('Belum ada data pemakaian');
     } else {
       const arr = Object.entries(usage).map(([id, count]) => ({ id, count })).sort((a,b) => b.count - a.count);
-      const max = arr[0].count;
+      const max = arr[0].count || 1;
       ranking.innerHTML = arr.map((r, i) => `
         <div class="ranking-item">
           <div class="ranking-pos ${i < 3 ? 'top' + (i+1) : ''}">${i+1}</div>
-          <div class="ranking-name">${r.id}</div>
+          <div class="ranking-name">${esc(r.id)}</div>
           <div class="ranking-bar"><div class="ranking-bar-fill" style="width:${(r.count/max)*100}%"></div></div>
           <div class="ranking-count">${r.count}x</div>
         </div>
@@ -385,18 +590,24 @@ async function loadDashboard() {
 
     const act = $('#activityList');
     if (!activity || !Object.keys(activity).length) {
-      act.innerHTML = '<div class="empty"><p>Belum ada aktivitas</p></div>';
+      act.innerHTML = emptyState('Belum ada aktivitas');
     } else {
       const arr = Object.values(activity).sort((a,b) => b.ts - a.ts).slice(0, 20);
       act.innerHTML = arr.map(a => `
         <div class="activity-item">
           <div class="activity-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg></div>
-          <div class="activity-text">${a.text}</div>
+          <div class="activity-text">${esc(a.text)}</div>
           <div class="activity-time">${timeAgo(a.ts)}</div>
         </div>
       `).join('');
     }
-  } catch (e) { console.error(e); }
+  } catch (e) {
+    console.error(e);
+    toast('Gagal memuat dashboard: ' + e.message, 'err');
+  }
+}
+function emptyState(msg) {
+  return `<div class="empty"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><p>${esc(msg)}</p></div>`;
 }
 function timeAgo(ts) {
   const d = Date.now() - ts;
@@ -407,69 +618,185 @@ function timeAgo(ts) {
   if (h < 24) return h + 'j lalu';
   return Math.floor(h / 24) + 'h lalu';
 }
+$('#refreshDashboard').addEventListener('click', () => { loadDashboard(); toast('Dashboard diperbarui'); });
+$('#clearActivity').addEventListener('click', () => {
+  confirmModal('Bersihkan aktivitas?', 'Semua riwayat aktivitas akan dihapus permanen.', async () => {
+    await dbDelete('stats/activity');
+    toast('Aktivitas dibersihkan');
+    loadDashboard();
+  }, 'Bersihkan');
+});
 
+/* ---------- TOOLS UPLOAD ---------- */
 $('#uploadBtn').addEventListener('click', async () => {
   const id = $('#toolId').value.trim().toLowerCase();
   const file = $('#toolFile').files[0];
   if (!id) { toast('ID wajib diisi', 'err'); return; }
-  if (!/^[a-z0-9-]+$/.test(id)) { toast('ID tidak valid', 'err'); return; }
-  if (!file) { toast('Pilih file HTML', 'err'); return; }
-  if (file.size > 500 * 1024) { toast('File > 500 KB', 'err'); return; }
-  const btn = $('#uploadBtn');
-  btn.disabled = true; btn.textContent = 'Mengupload...';
-  try {
-    const text = await file.text();
-    if (!/<html/i.test(text) && !/<body/i.test(text)) throw new Error('Bukan HTML valid');
-    if (/<script[^>]+src\s*=\s*["']https?:/i.test(text)) throw new Error('Script eksternal dilarang');
-    if (/eval\s*\(/i.test(text)) throw new Error('eval() dilarang');
-    if (/document\.cookie/i.test(text)) throw new Error('document.cookie dilarang');
-    await dbPut('tools/' + id, { id, html: text, ts: Date.now(), size: file.size });
-    toast('Tool "' + id + '" tersimpan!');
-    $('#toolId').value = ''; $('#toolFile').value = '';
-    loadTools();
-  } catch (e) { toast('Gagal: ' + e.message, 'err'); }
-  finally { btn.disabled = false; btn.textContent = 'Upload Tool'; }
+  if (!/^[a-z0-9-]+$/.test(id)) { toast('ID hanya boleh huruf kecil, angka, dash', 'err'); return; }
+  if (!file) { toast('Pilih file HTML dulu', 'err'); return; }
+  if (file.size > 500 * 1024) { toast('File melebihi 500 KB', 'err'); return; }
+
+  // cek overwrite
+  const existing = await dbGet('tools/' + id);
+  const doUpload = async () => {
+    const btn = $('#uploadBtn');
+    const prog = $('#uploadProgress');
+    const bar = $('#uploadProgressBar');
+    btn.disabled = true; btn.textContent = 'Mengupload...';
+    prog.classList.add('show'); bar.style.width = '0%';
+    try {
+      const text = await file.text();
+      bar.style.width = '30%';
+      if (!/<html/i.test(text) && !/<body/i.test(text)) throw new Error('Bukan HTML valid');
+      // validasi keamanan diperketat
+      if (/<script[^>]+src\s*=/i.test(text)) throw new Error('Script eksternal dilarang');
+      if (/<script[^>]*>\s*[^<]*\b(fetch|XMLHttpRequest|import)\s*\(/i.test(text)) throw new Error('Network call di script dilarang');
+      if (/\beval\s*\(/i.test(text)) throw new Error('eval() dilarang');
+      if (/document\.cookie/i.test(text)) throw new Error('document.cookie dilarang');
+      if (/new\s+Function\s*\(/i.test(text)) throw new Error('new Function() dilarang');
+      bar.style.width = '70%';
+      await dbPut('tools/' + id, { id, html: text, ts: Date.now(), size: file.size });
+      bar.style.width = '100%';
+      toast('Tool "' + id + '" berhasil disimpan');
+      $('#toolId').value = ''; $('#toolFile').value = '';
+      loadTools();
+    } catch (e) {
+      toast('Gagal: ' + e.message, 'err');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Upload Tool';
+      setTimeout(() => { prog.classList.remove('show'); bar.style.width = '0%'; }, 600);
+    }
+  };
+
+  if (existing) {
+    confirmModal('Tool sudah ada', `Tool "${id}" sudah ada. Timpa dengan versi baru?`, doUpload, 'Timpa');
+  } else {
+    doUpload();
+  }
 });
+
+/* ---------- TOOLS LIST ---------- */
+let allTools = [];
+let selectedTools = new Set();
 
 async function loadTools() {
   const list = $('#toolsList');
-  list.innerHTML = '<div class="empty"><p>Memuat...</p></div>';
+  list.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
   try {
     const data = await dbGet('tools');
-    if (!data || !Object.keys(data).length) { list.innerHTML = '<div class="empty"><p>Belum ada tool</p></div>'; return; }
-    const tools = Object.values(data).sort((a,b) => b.ts - a.ts);
-    list.innerHTML = tools.map(t => `
-      <div class="tool-row" data-id="${t.id}">
-        <div class="tool-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
-        <div class="tool-info">
-          <div class="tool-id">${t.id}</div>
-          <div class="tool-meta">${(t.size/1024).toFixed(1)} KB · ${new Date(t.ts).toLocaleString('id-ID')}</div>
-        </div>
-        <div class="tool-actions">
-          <button class="btn btn-ghost btn-sm" data-act="preview" data-id="${t.id}">Lihat</button>
-          <button class="btn btn-danger btn-sm" data-act="delete" data-id="${t.id}">Hapus</button>
+    allTools = data ? Object.values(data) : [];
+    selectedTools.clear();
+    updateBulkUI();
+    renderTools();
+  } catch (e) {
+    list.innerHTML = `<div class="empty"><p style="color:var(--err)">Gagal: ${esc(e.message)}</p></div>`;
+  }
+}
+
+function renderTools() {
+  const list = $('#toolsList');
+  const q = ($('#toolSearch').value || '').toLowerCase().trim();
+  const sort = $('#toolSort').value;
+  let arr = [...allTools];
+  if (q) arr = arr.filter(t => t.id.toLowerCase().includes(q));
+  arr.sort((a, b) => {
+    if (sort === 'newest') return b.ts - a.ts;
+    if (sort === 'oldest') return a.ts - b.ts;
+    if (sort === 'name') return a.id.localeCompare(b.id);
+    if (sort === 'size') return (b.size || 0) - (a.size || 0);
+    return 0;
+  });
+  if (!arr.length) {
+    list.innerHTML = emptyState(q ? `Tidak ada tool dengan kata kunci "${q}"` : 'Belum ada tool');
+    return;
+  }
+  list.innerHTML = arr.map(t => `
+    <div class="tool-row ${selectedTools.has(t.id) ? 'selected' : ''}" data-id="${esc(t.id)}">
+      <input type="checkbox" class="tool-check" data-id="${esc(t.id)}" ${selectedTools.has(t.id) ? 'checked' : ''} />
+      <div class="tool-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+      <div class="tool-info">
+        <div class="tool-id">${esc(t.id)}</div>
+        <div class="tool-meta">
+          <span>${(t.size/1024).toFixed(1)} KB</span>
+          <span>·</span>
+          <span>${new Date(t.ts).toLocaleString('id-ID')}</span>
         </div>
       </div>
-    `).join('');
-    list.querySelectorAll('button').forEach(b => {
-      b.addEventListener('click', async () => {
-        const id = b.dataset.id;
-        if (b.dataset.act === 'preview') {
-          const tool = await dbGet('tools/' + id);
-          if (!tool) { toast('Tool tidak ditemukan', 'err'); return; }
-          const blob = new Blob([tool.html], { type: 'text/html' });
-          window.open(URL.createObjectURL(blob), '_blank');
-        } else if (b.dataset.act === 'delete') {
-          if (!confirm('Hapus tool "' + id + '"?')) return;
+      <div class="tool-actions">
+        <button class="btn btn-ghost btn-sm" data-act="preview" data-id="${esc(t.id)}">Lihat</button>
+        <button class="btn btn-danger btn-sm" data-act="delete" data-id="${esc(t.id)}">Hapus</button>
+      </div>
+    </div>
+  `).join('');
+
+  // attach events
+  list.querySelectorAll('.tool-check').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const id = cb.dataset.id;
+      if (cb.checked) selectedTools.add(id); else selectedTools.delete(id);
+      cb.closest('.tool-row').classList.toggle('selected', cb.checked);
+      updateBulkUI();
+    });
+  });
+  list.querySelectorAll('button[data-act]').forEach(b => {
+    b.addEventListener('click', async () => {
+      const id = b.dataset.id;
+      if (b.dataset.act === 'preview') {
+        const tool = await dbGet('tools/' + id);
+        if (!tool) { toast('Tool tidak ditemukan', 'err'); return; }
+        // preview dalam sandbox iframe
+        const html = tool.html.replace(/<script\b[^>]*>/gi, m => m + '') // biar filter tetap jalan di sandbox
+          .replace(/<head>/i, '<head><meta http-equiv="Content-Security-Policy" content="default-src \'self\' data: blob:; script-src \'unsafe-inline\'; style-src \'unsafe-inline\' \'self\'; img-src * data: blob:">');
+        const blob = new Blob([html], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank', 'noopener');
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+      } else if (b.dataset.act === 'delete') {
+        confirmModal('Hapus tool?', `Tool "${id}" akan dihapus permanen.`, async () => {
           await dbDelete('tools/' + id);
           toast('Tool dihapus');
           loadTools();
-        }
-      });
+        });
+      }
     });
-  } catch (e) { list.innerHTML = '<div class="empty"><p style="color:var(--err)">Gagal: ' + e.message + '</p></div>'; }
+  });
 }
 
+function updateBulkUI() {
+  $('#bulkCount').textContent = selectedTools.size;
+  $('#bulkDeleteBtn').disabled = selectedTools.size === 0;
+}
+$('#toolSearch').addEventListener('input', e => {
+  $('#toolSearchClear').style.display = e.target.value ? 'grid' : 'none';
+  renderTools();
+});
+$('#toolSearchClear').addEventListener('click', () => {
+  $('#toolSearch').value = '';
+  $('#toolSearchClear').style.display = 'none';
+  renderTools();
+});
+$('#toolSort').addEventListener('change', renderTools);
+$('#selectAllBtn').addEventListener('click', () => {
+  if (selectedTools.size === allTools.length) {
+    selectedTools.clear();
+  } else {
+    allTools.forEach(t => selectedTools.add(t.id));
+  }
+  renderTools();
+  updateBulkUI();
+});
+$('#bulkDeleteBtn').addEventListener('click', () => {
+  if (!selectedTools.size) return;
+  confirmModal('Hapus ' + selectedTools.size + ' tool?', 'Semua tool yang dipilih akan dihapus permanen.', async () => {
+    for (const id of selectedTools) {
+      await dbDelete('tools/' + id);
+    }
+    toast(selectedTools.size + ' tool dihapus');
+    loadTools();
+  });
+});
+
+/* ---------- API KEYS ---------- */
 const API_KEY_PLATFORMS = [
   { id: 'tiktok', name: 'TikTok', desc: 'RapidAPI TikTok / yt-dlp' },
   { id: 'instagram', name: 'Instagram', desc: 'RapidAPI IG' },
@@ -479,52 +806,100 @@ const API_KEY_PLATFORMS = [
   { id: 'aio', name: 'AIO (Universal)', desc: 'Layanan all-in-one' },
   { id: 'generic', name: 'Generic', desc: 'Fallback' }
 ];
+let keysVisible = false;
 
 async function loadApiKeys() {
   const list = $('#apikeysList');
-  list.innerHTML = '<div class="empty"><p>Memuat...</p></div>';
+  list.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
   try {
     const keys = await dbGet('apiKeys') || {};
     list.innerHTML = API_KEY_PLATFORMS.map(p => `
       <div class="apikey-row">
         <div class="apikey-platform"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></div>
         <div class="apikey-info">
-          <div class="apikey-name">${p.name}</div>
-          <div class="apikey-desc">${p.desc}</div>
+          <div class="apikey-name">${esc(p.name)} ${keys[p.id] ? '<span class="chip ok">Aktif</span>' : '<span class="chip">Kosong</span>'}</div>
+          <div class="apikey-desc">${esc(p.desc)}</div>
         </div>
-        <button class="apikey-save" data-platform="${p.id}">Simpan</button>
-        <input type="password" class="apikey-input ${keys[p.id] ? 'has-value' : ''}" id="apikey-${p.id}" placeholder="API key..." value="${keys[p.id] || ''}" />
+        <button class="apikey-save" data-platform="${esc(p.id)}">Simpan</button>
+        <input type="${keysVisible ? 'text' : 'password'}" class="apikey-input ${keys[p.id] ? 'has-value' : ''}" id="apikey-${esc(p.id)}" placeholder="API key..." value="${esc(keys[p.id] || '')}" />
       </div>
     `).join('');
     list.querySelectorAll('.apikey-save').forEach(btn => {
       btn.addEventListener('click', async () => {
         const p = btn.dataset.platform;
-        const val = document.getElementById('apikey-' + p).value.trim();
+        const input = document.getElementById('apikey-' + p);
+        const val = input.value.trim();
         if (!val) { toast('API key kosong', 'err'); return; }
         await dbPut('apiKeys/' + p, val);
-        document.getElementById('apikey-' + p).classList.add('has-value');
+        input.classList.add('has-value');
         toast('API key ' + p + ' tersimpan');
+        // refresh badge
+        const badge = input.closest('.apikey-row').querySelector('.apikey-name .chip');
+        if (badge) { badge.className = 'chip ok'; badge.textContent = 'Aktif'; }
       });
     });
-  } catch (e) { list.innerHTML = '<div class="empty"><p style="color:var(--err)">Gagal: ' + e.message + '</p></div>'; }
+  } catch (e) {
+    list.innerHTML = `<div class="empty"><p style="color:var(--err)">Gagal: ${esc(e.message)}</p></div>`;
+  }
 }
+$('#toggleKeysVisibility').addEventListener('click', () => {
+  keysVisible = !keysVisible;
+  $$('.apikey-input').forEach(i => i.type = keysVisible ? 'text' : 'password');
+  $('#toggleKeysVisibility').textContent = keysVisible ? 'Sembunyikan Semua' : 'Tampilkan Semua';
+});
 
+/* ---------- CONFIG ---------- */
 async function loadConfig() {
   try {
     const cfg = await dbGet('config') || {};
     $('#bannerText').value = cfg.bannerText || '';
     $('#maintenanceMode').value = String(cfg.maintenance || false);
+    $('#appVersion').value = cfg.appVersion || '';
+    updateBannerPreview();
   } catch (e) { console.error(e); }
 }
+function updateBannerPreview() {
+  const v = $('#bannerText').value.trim();
+  const el = $('#bannerPreview');
+  if (v) { el.textContent = '📢 ' + v; el.classList.add('show'); }
+  else { el.classList.remove('show'); }
+}
+$('#bannerText').addEventListener('input', updateBannerPreview);
+
 $('#saveConfigBtn').addEventListener('click', async () => {
+  const btn = $('#saveConfigBtn');
+  btn.disabled = true; btn.textContent = 'Menyimpan...';
   try {
     await dbPut('config', {
       bannerText: $('#bannerText').value.trim(),
       maintenance: $('#maintenanceMode').value === 'true',
+      appVersion: $('#appVersion').value.trim(),
       updatedAt: Date.now()
     });
     toast('Konfigurasi tersimpan');
   } catch (e) { toast('Gagal: ' + e.message, 'err'); }
+  finally { btn.disabled = false; btn.textContent = 'Simpan Konfigurasi'; }
+});
+
+$('#exportConfigBtn').addEventListener('click', async () => {
+  try {
+    const cfg = await dbGet('config') || {};
+    const blob = new Blob([JSON.stringify(cfg, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'ndratik-config.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('Config diexport');
+  } catch (e) { toast('Gagal export: ' + e.message, 'err'); }
+});
+
+/* ---------- SHORTCUTS ---------- */
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey && e.key.toLowerCase() === 't') { e.preventDefault(); $('#themeBtn').click(); }
+  if (e.key === 'Escape') {
+    if ($('#modalOverlay').classList.contains('open')) $('#modalCancel').click();
+  }
 });
 </script>
 </body>
