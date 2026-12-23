@@ -14,7 +14,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 const JEREXD_BASE = process.env.JEREXD_BASE || 'https://api.jerexd.my.id/api/downloader';
-const JEREXD_KEY  = process.env.JEREXD_APIKEY || '';
+const JEREXD_KEY  = process.env.JEREXD_APIKEY || '3-lWYAgYwZPre_Jd';
 const APIFY_TOKEN = process.env.APIFY_TOKEN || '';
 const APIFY_ACTOR = process.env.APIFY_ACTOR || 'easyapi~all-in-one-media-downloader';
 
