@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="id" data-mode="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Admin — NDRATIK v4.2</title>
+<meta name="robots" content="noindex,nofollow" />
+<meta name="theme-color" content="#08090B" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --bg: #08090B; --surface: #121418; --surface-2: #1a1d22;
+  --glass: rgba(255,255,255,0.055); --glass-2: rgba(255,255,255,0.08);
+  --accent: #E53945; --accent-2: #FF5A67; --accent-glow: rgba(229,57,69,0.45);
+  --text: #F5F5F5; --muted: #92949B;
+  --border: rgba(255,255,255,0.09); --border-2: rgba(255,255,255,0.14);
+  --ok: #3ddc97; --warn: #ffb84d; --err: #ff5a67;
+  --radius: 14px; --font: 'Inter', system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+body::before { content: ''; position: fixed; inset: 0; background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(229,57,69,0.12), transparent 60%); pointer-events: none; z-index: 0; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 32px 20px; position: relative; z-index: 1; }
+.header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; gap: 16px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-logo { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 18px; box-shadow: 0 4px 16px var(--accent-glow); }
+.brand-text strong { display: block; font-size: 16px; font-weight: 800; }
+.brand-text small { font-size: 12px; color: var(--muted); }
+.badge-admin { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: rgba(229,57,69,0.15); border: 1px solid rgba(229,57,69,0.3); border-radius: 100px; font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; }
+.card { background: rgba(18,20,24,0.72); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; position: relative; overflow: hidden; }
+.card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--accent), transparent); opacity: 0.5; }
+.card h2 { font-size: 16px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+.card h2 svg { width: 18px; height: 18px; color: var(--accent); }
+.field { margin-bottom: 16px; }
+.field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+.field small { display: block; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.input, .textarea, select {
+  width: 100%; padding: 12px 14px; background: var(--glass); border: 1px solid var(--border);
+  border-radius: 10px; color: var(--text); font-size: 14px; font-family: var(--font); outline: none; transition: all .2s;
+}
+.input:focus, .textarea:focus, select:focus { border-color: var(--accent); background: var(--glass-2); box-shadow: 0 0 0 3px var(--accent-glow); }
+.textarea { min-height: 120px; resize: vertical; font-family: 'Courier New', monospace; font-size: 13px; }
+select option { background: var(--surface); color: var(--text); }
+.file-input { width: 100%; padding: 10px; background: var(--glass); border: 1px dashed var(--border-2); border-radius: 10px; color: var(--muted); cursor: pointer; }
+.file-input:hover { border-color: var(--accent); }
+.file-input::file-selector-button { padding: 6px 12px; margin-right: 12px; background: var(--accent); color: #fff; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; border-radius: 10px; font-size: 14px; font-weight: 700; transition: all .2s; cursor: pointer; border: none; }
+.btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; box-shadow: 0 4px 16px var(--accent-glow); }
+.btn-primary:hover { transform: translateY(-1px); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-ghost { background: var(--glass); border: 1px solid var(--border); color: var(--text); }
+.btn-ghost:hover { background: var(--glass-2); border-color: var(--border-2); }
+.btn-danger { background: rgba(255,90,103,0.15); border: 1px solid rgba(255,90,103,0.3); color: var(--err); }
+.btn-danger:hover { background: rgba(255,90,103,0.25); }
+.btn svg { width: 16px; height: 16px; }
+.tabs { display: flex; gap: 4px; margin-bottom: 20px; background: var(--glass); padding: 4px; border-radius: 12px; border: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex-shrink: 0; padding: 9px 16px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--muted); transition: all .2s; border: none; background: transparent; cursor: pointer; white-space: nowrap; }
+.tab:hover { color: var(--text); }
+.tab.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; box-shadow: 0 2px 12px var(--accent-glow); }
+
+/* STATS */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.stat-card { background: rgba(18,20,24,0.72); backdrop-filter: blur(20px); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; position: relative; overflow: hidden; transition: all .3s; }
+.stat-card:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 8px 24px rgba(229,57,69,0.15); }
+.stat-icon { width: 36px; height: 36px; border-radius: 10px; background: var(--glass); display: grid; place-items: center; color: var(--accent); margin-bottom: 10px; }
+.stat-icon svg { width: 18px; height: 18px; }
+.stat-value { font-size: 28px; font-weight: 900; line-height: 1; margin-bottom: 4px; letter-spacing: -0.02em; }
+.stat-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+.stat-trend { font-size: 11px; color: var(--ok); font-weight: 600; margin-top: 4px; }
+
+/* TOOLS LIST */
+.tools-list { display: flex; flex-direction: column; gap: 8px; }
+.tool-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--glass); border: 1px solid var(--border); border-radius: 10px; transition: all .2s; }
+.tool-row:hover { border-color: var(--border-2); background: var(--glass-2); }
+.tool-icon { width: 36px; height: 36px; border-radius: 9px; background: var(--surface-2); display: grid; place-items: center; color: var(--accent); flex-shrink: 0; }
+.tool-icon svg { width: 18px; height: 18px; }
+.tool-info { flex: 1; min-width: 0; }
+.tool-id { font-size: 13px; font-weight: 700; font-family: monospace; }
+.tool-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.tool-actions { display: flex; gap: 6px; }
+.tool-actions .btn { padding: 6px 10px; font-size: 12px; }
+
+/* API KEY ROW */
+.apikey-row { display: flex; align-items: center; gap: 12px; padding: 14px; background: var(--glass); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; }
+.apikey-platform { width: 40px; height: 40px; border-radius: 10px; background: var(--surface-2); display: grid; place-items: center; flex-shrink: 0; }
+.apikey-platform svg { width: 20px; height: 20px; color: var(--accent); }
+.apikey-info { flex: 1; min-width: 0; }
+.apikey-name { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+.apikey-desc { font-size: 11px; color: var(--muted); }
+.apikey-input { flex: 1.5; min-width: 140px; padding: 8px 12px; background: var(--glass-2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 12px; font-family: monospace; outline: none; }
+.apikey-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+.apikey-input.has-value { border-color: var(--ok); }
+.apikey-save { padding: 8px 12px; font-size: 12px; border-radius: 8px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; font-weight: 700; border: none; cursor: pointer; transition: all .2s; }
+.apikey-save:hover { transform: scale(1.05); }
+
+/* ACTIVITY LOG */
+.activity-list { display: flex; flex-direction: column; gap: 6px; max-height: 400px; overflow-y: auto; }
+.activity-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--glass); border-radius: 8px; font-size: 12px; }
+.activity-icon { width: 28px; height: 28px; border-radius: 7px; background: var(--surface-2); display: grid; place-items: center; color: var(--accent); flex-shrink: 0; }
+.activity-icon svg { width: 14px; height: 14px; }
+.activity-text { flex: 1; color: var(--text); }
+.activity-time { color: var(--muted); font-size: 11px; }
+
+/* RANKING */
+.ranking-list { display: flex; flex-direction: column; gap: 8px; }
+.ranking-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--glass); border-radius: 10px; }
+.ranking-pos { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px; flex-shrink: 0; }
+.ranking-pos.top1 { background: linear-gradient(135deg, #ffd700, #ffb800); }
+.ranking-pos.top2 { background: linear-gradient(135deg, #c0c0c0, #a0a0a0); }
+.ranking-pos.top3 { background: linear-gradient(135deg, #cd7f32, #b06b20); }
+.ranking-name { flex: 1; font-weight: 600; font-size: 13px; }
+.ranking-bar { width: 100px; height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+.ranking-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 3px; transition: width .5s; }
+.ranking-count { font-size: 12px; font-weight: 700; color: var(--accent); min-width: 50px; text-align: right; }
+
+.empty { text-align: center; padding: 32px 16px; color: var(--muted); }
+.empty svg { width: 40px; height: 40px; opacity: 0.4; margin-bottom: 8px; }
+.empty p { font-size: 13px; }
+
+/* TOAST */
+.toast-wrap { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 300; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast { display: flex; align-items: center; gap: 10px; padding: 12px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 24px 64px rgba(0,0,0,0.6); font-size: 13px; font-weight: 500; animation: toastIn .3s; pointer-events: auto; }
+.toast.ok { border-color: rgba(61,220,151,0.4); }
+.toast.err { border-color: rgba(255,90,103,0.4); }
+@keyframes toastIn { from { opacity: 0; transform: translateY(20px) scale(0.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+/* LOGIN */
+.login-screen { position: fixed; inset: 0; z-index: 200; background: rgba(8,9,11,0.96); backdrop-filter: blur(20px); display: none; align-items: center; justify-content: center; padding: 20px; }
+.login-screen.open { display: flex; }
+.login-box { max-width: 400px; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 32px; box-shadow: 0 24px 64px rgba(0,0,0,0.6); text-align: center; }
+.login-box .brand-logo { width: 56px; height: 56px; font-size: 24px; margin: 0 auto 16px; }
+.login-box h1 { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+.login-box p { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+
+@media (max-width: 640px) {
+  .header { flex-direction: column; align-items: flex-start; }
+  .tool-row { flex-wrap: wrap; }
+  .tool-actions { width: 100%; margin-top: 8px; }
+  .tool-actions .btn { flex: 1; }
+  .apikey-row { flex-wrap: wrap; }
+  .apikey-input { width: 100%; }
+}
+</style>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCzFNu3rM-pgIVxicaGyf23V7-SiBUWI-A",
+  authDomain: "ndraapp-71d53.firebaseapp.com",
+  databaseURL: "https://ndraapp-71d53-default-rtdb.firebaseio.com",
+  projectId: "ndraapp-71d53",
+  storageBucket: "ndraapp-71d53.firebasestorage.app",
+  messagingSenderId: "554257825509",
+  appId: "1:554257825509:web:0ddb79057dfda8172a5e0c",
+  measurementId: "G-HJH4MCQX70"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+window.NFB = { app, auth, signInWithEmailAndPassword, signOut, onAuthStateChanged };
+</script>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-screen open" id="loginScreen">
+  <div class="login-box">
+    <div class="brand-logo">A</div>
+    <h1>Admin Panel</h1>
+    <p>Masuk dengan akun admin NDRATIK</p>
+    <div class="field" style="text-align:left">
+      <label>Email</label>
+      <input type="email" class="input" id="loginEmail" placeholder="admin@ndratik.com" autocomplete="email" />
+    </div>
+    <div class="field" style="text-align:left">
+      <label>Password</label>
+      <input type="password" class="input" id="loginPassword" placeholder="••••••••" autocomplete="current-password" />
+    </div>
+    <button class="btn btn-primary" id="loginBtn" style="width:100%">Masuk</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="wrap" id="adminMain" style="display:none">
+  <div class="header">
+    <div class="brand">
+      <div class="brand-logo">A</div>
+      <div class="brand-text">
+        <strong>Admin Panel</strong>
+        <small>NDRATIK v4.2 · Realtime DB</small>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div class="badge-admin">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span id="adminEmail">Admin</span>
+      </div>
+      <button class="btn btn-ghost" id="logoutBtn" style="padding:6px 10px;font-size:12px">Keluar</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="dashboard">Dashboard</button>
+    <button class="tab" data-tab="tools">Tools</button>
+    <button class="tab" data-tab="apikeys">API Keys</button>
+    <button class="tab" data-tab="config">Config</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="tab-dashboard">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+        <div class="stat-value" id="statTotalUsers">0</div>
+        <div class="stat-label">Total Pengguna</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+        <div class="stat-value" id="statActiveToday">0</div>
+        <div class="stat-label">Aktif Hari Ini</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg></div>
+        <div class="stat-value" id="statTotalDownloads">0</div>
+        <div class="stat-label">Total Download</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></div>
+        <div class="stat-value" id="statTotalTools">0</div>
+        <div class="stat-label">Total Tools</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        Tools Paling Sering Dipakai
+      </h2>
+      <div class="ranking-list" id="rankingList"><div class="empty"><p>Memuat...</p></div></div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Aktivitas Terbaru
+      </h2>
+      <div class="activity-list" id="activityList"><div class="empty"><p>Memuat...</p></div></div>
+    </div>
+  </div>
+
+  <!-- TOOLS -->
+  <div id="tab-tools" style="display:none">
+    <div class="card">
+      <h2>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+        Upload Tool HTML
+      </h2>
+      <div class="field">
+        <label>ID Tool</label>
+        <small>Huruf kecil, angka, dash. Contoh: media-converter</small>
+        <input type="text" class="input" id="toolId" placeholder="my-tool" />
+      </div>
+      <div class="field">
+        <label>File HTML</label>
+        <small>Maks 500 KB</small>
+        <input type="file" class="file-input" id="toolFile" accept=".html,text/html" />
+      </div>
+      <button class="btn btn-primary" id="uploadBtn" style="width:100%">Upload Tool</button>
+    </div>
+
+    <div class="card">
+      <h2>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h18"/></svg>
+        Daftar Tools
+      </h2>
+      <div class="tools-list" id="toolsList"><div class="empty"><p>Memuat...</p></div></div>
+    </div>
+  </div>
+
+  <!-- API KEYS -->
+  <div id="tab-apikeys" style="display:none">
+    <div class="card">
+      <h2>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+        API Key Manager
+      </h2>
+      <div class="field">
+        <label>Kelola API key per platform</label>
+        <small>Isi API key untuk layanan downloader yang kamu pakai. Tersimpan di Realtime Database (hanya admin yang bisa baca).</small>
+      </div>
+      <div id="apikeysList"><div class="empty"><p>Memuat...</p></div></div>
+    </div>
+  </div>
+
+  <!-- CONFIG -->
+  <div id="tab-config" style="display:none">
+    <div class="card">
+      <h2>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Konfigurasi Aplikasi
+      </h2>
+
+      <div class="field">
+        <label>Broadcast Banner</label>
+        <small>Pesan yang muncul di atas halaman untuk semua pengguna. Kosongkan untuk mematikan.</small>
+        <input type="text" class="input" id="bannerText" placeholder="Contoh: Maintenance 20 Des 2025 pukul 02:00 WIB" />
+      </div>
+      <div class="field">
+        <label>Maintenance Mode</label>
+        <small>Aktifkan untuk menonaktifkan tombol Unduh sementara.</small>
+        <select id="maintenanceMode">
+          <option value="false">Nonaktif</option>
+          <option value="true">Aktif (Maintenance)</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" id="saveConfigBtn" style="width:100%">Simpan Konfigurasi</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const DB = 'https://ndraapp-71d53-default-rtdb.firebaseio.com';
+
+function toast(msg, type = 'ok') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  $('#toastWrap').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+async function dbGet(path) {
+  const res = await fetch(DB + '/' + path + '.json');
+  return res.json();
+}
+async function dbPut(path, data) {
+  await fetch(DB + '/' + path + '.json', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+}
+async function dbDelete(path) {
+  await fetch(DB + '/' + path + '.json', { method: 'DELETE' });
+}
+
+/* ============ FIREBASE AUTH ============ */
+function waitFB(cb) { if (window.NFB) cb(window.NFB); else setTimeout(() => waitFB(cb), 50); }
+
+waitFB(({ auth, signInWithEmailAndPassword, signOut, onAuthStateChanged }) => {
+  $('#loginBtn').addEventListener('click', async () => {
+    const email = $('#loginEmail').value.trim();
+    const pass = $('#loginPassword').value;
+    if (!email || !pass) { toast('Email & password wajib', 'err'); return; }
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+      toast('Login berhasil');
+    } catch (e) {
+      if (e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password' || e.code === 'auth/user-not-found') {
+        toast('Email atau password salah', 'err');
+      } else {
+        toast('Login gagal: ' + e.message, 'err');
+      }
+    }
+  });
+  $('#loginPassword').addEventListener('keydown', e => { if (e.key === 'Enter') $('#loginBtn').click(); });
+  $('#logoutBtn').addEventListener('click', async () => { await signOut(auth); toast('Logout'); });
+  onAuthStateChanged(auth, user => {
+    if (user) {
+      $('#loginScreen').classList.remove('open');
+      $('#adminMain').style.display = 'block';
+      $('#adminEmail').textContent = user.email;
+      loadDashboard();
+    } else {
+      $('#loginScreen').classList.add('open');
+      $('#adminMain').style.display = 'none';
+    }
+  });
+});
+
+/* ============ TABS ============ */
+$$('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    $$('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const t = tab.dataset.tab;
+    ['dashboard','tools','apikeys','config'].forEach(x => {
+      $('#tab-' + x).style.display = x === t ? 'block' : 'none';
+    });
+    if (t === 'dashboard') loadDashboard();
+    if (t === 'tools') loadTools();
+    if (t === 'apikeys') loadApiKeys();
+    if (t === 'config') loadConfig();
+  });
+});
+
+/* ============ DASHBOARD ============ */
+async function loadDashboard() {
+  try {
+    const [users, downloads, tools, usage, activity] = await Promise.all([
+      dbGet('stats/users'),
+      dbGet('stats/downloads'),
+      dbGet('tools'),
+      dbGet('stats/toolUsage'),
+      dbGet('stats/activity')
+    ]);
+
+    const userCount = users ? Object.keys(users).length : 0;
+    const downloadCount = typeof downloads === 'number' ? downloads : (downloads ? Object.keys(downloads).length : 0);
+    const toolCount = tools ? Object.keys(tools).length : 0;
+
+    // Active today
+    let activeToday = 0;
+    if (users) {
+      const todayStart = new Date().setHours(0,0,0,0);
+      activeToday = Object.values(users).filter(u => u.lastSeen >= todayStart).length;
+    }
+
+    $('#statTotalUsers').textContent = userCount;
+    $('#statActiveToday').textContent = activeToday;
+    $('#statTotalDownloads').textContent = downloadCount;
+    $('#statTotalTools').textContent = toolCount;
+
+    // Ranking
+    const ranking = $('#rankingList');
+    if (!usage || !Object.keys(usage).length) {
+      ranking.innerHTML = '<div class="empty"><p>Belum ada data penggunaan tool</p></div>';
+    } else {
+      const arr = Object.entries(usage).map(([id, count]) => ({ id, count })).sort((a,b) => b.count - a.count);
+      const max = arr[0].count;
+      ranking.innerHTML = arr.map((r, i) => `
+        <div class="ranking-item">
+          <div class="ranking-pos ${i < 3 ? 'top' + (i+1) : ''}">${i+1}</div>
+          <div class="ranking-name">${r.id}</div>
+          <div class="ranking-bar"><div class="ranking-bar-fill" style="width:${(r.count/max)*100}%"></div></div>
+          <div class="ranking-count">${r.count}x</div>
+        </div>
+      `).join('');
+    }
+
+    // Activity
+    const act = $('#activityList');
+    if (!activity || !Object.keys(activity).length) {
+      act.innerHTML = '<div class="empty"><p>Belum ada aktivitas</p></div>';
+    } else {
+      const arr = Object.values(activity).sort((a,b) => b.ts - a.ts).slice(0, 20);
+      act.innerHTML = arr.map(a => `
+        <div class="activity-item">
+          <div class="activity-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>
+          </div>
+          <div class="activity-text">${a.text}</div>
+          <div class="activity-time">${timeAgo(a.ts)}</div>
+        </div>
+      `).join('');
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function timeAgo(ts) {
+  const diff = Date.now() - ts;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'baru saja';
+  if (mins < 60) return mins + 'm lalu';
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return hrs + 'j lalu';
+  return Math.floor(hrs / 24) + 'h lalu';
+}
+
+/* ============ TOOLS ============ */
+$('#uploadBtn').addEventListener('click', async () => {
+  const id = $('#toolId').value.trim().toLowerCase();
+  const file = $('#toolFile').files[0];
+  if (!id) { toast('ID wajib diisi', 'err'); return; }
+  if (!/^[a-z0-9-]+$/.test(id)) { toast('ID tidak valid', 'err'); return; }
+  if (!file) { toast('Pilih file HTML', 'err'); return; }
+  if (file.size > 500 * 1024) { toast('File > 500 KB', 'err'); return; }
+
+  const btn = $('#uploadBtn');
+  btn.disabled = true;
+  btn.textContent = 'Mengupload...';
+
+  try {
+    const text = await file.text();
+    if (!/<html/i.test(text) && !/<body/i.test(text)) throw new Error('Bukan HTML valid');
+    if (/<script[^>]+src\s*=\s*["']https?:/i.test(text)) throw new Error('Script eksternal dilarang');
+    if (/eval\s*\(/i.test(text)) throw new Error('eval() dilarang');
+    if (/document\.cookie/i.test(text)) throw new Error('document.cookie dilarang');
+
+    await dbPut('tools/' + id, { id, html: text, ts: Date.now(), size: file.size });
+    toast('Tool "' + id + '" tersimpan!');
+    $('#toolId').value = '';
+    $('#toolFile').value = '';
+    loadTools();
+  } catch (e) {
+    toast('Gagal: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Upload Tool';
+  }
+});
+
+async function loadTools() {
+  const list = $('#toolsList');
+  list.innerHTML = '<div class="empty"><p>Memuat...</p></div>';
+  try {
+    const data = await dbGet('tools');
+    if (!data || !Object.keys(data).length) {
+      list.innerHTML = '<div class="empty"><p>Belum ada tool</p></div>';
+      return;
+    }
+    const tools = Object.values(data).sort((a,b) => b.ts - a.ts);
+    list.innerHTML = tools.map(t => `
+      <div class="tool-row" data-id="${t.id}">
+        <div class="tool-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        </div>
+        <div class="tool-info">
+          <div class="tool-id">${t.id}</div>
+          <div class="tool-meta">${(t.size/1024).toFixed(1)} KB · ${new Date(t.ts).toLocaleString('id-ID')}</div>
+        </div>
+        <div class="tool-actions">
+          <button class="btn btn-ghost" data-act="preview" data-id="${t.id}">Lihat</button>
+          <button class="btn btn-danger" data-act="delete" data-id="${t.id}">Hapus</button>
+        </div>
+      </div>
+    `).join('');
+    list.querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', async () => {
+        const id = b.dataset.id;
+        if (b.dataset.act === 'preview') {
+          const tool = await dbGet('tools/' + id);
+          if (!tool) { toast('Tool tidak ditemukan', 'err'); return; }
+          const blob = new Blob([tool.html], { type: 'text/html' });
+          window.open(URL.createObjectURL(blob), '_blank');
+        } else if (b.dataset.act === 'delete') {
+          if (!confirm('Hapus tool "' + id + '"?')) return;
+          await dbDelete('tools/' + id);
+          toast('Tool dihapus');
+          loadTools();
+        }
+      });
+    });
+  } catch (e) {
+    list.innerHTML = '<div class="empty"><p style="color:var(--err)">Gagal: ' + e.message + '</p></div>';
+  }
+}
+
+/* ============ API KEYS ============ */
+const API_KEY_PLATFORMS = [
+  { id: 'tiktok', name: 'TikTok', desc: 'RapidAPI TikTok / yt-dlp' },
+  { id: 'instagram', name: 'Instagram', desc: 'RapidAPI IG / instaloader' },
+  { id: 'youtube', name: 'YouTube', desc: 'yt-dlp / RapidAPI YT' },
+  { id: 'facebook', name: 'Facebook', desc: 'RapidAPI FB' },
+  { id: 'spotify', name: 'Spotify', desc: 'Spotify API' },
+  { id: 'aio', name: 'AIO (Universal)', desc: 'Layanan all-in-one' },
+  { id: 'generic', name: 'Generic / Fallback', desc: 'Fallback untuk platform lain' }
+];
+
+async function loadApiKeys() {
+  const list = $('#apikeysList');
+  list.innerHTML = '<div class="empty"><p>Memuat...</p></div>';
+  try {
+    const keys = await dbGet('apiKeys') || {};
+    list.innerHTML = API_KEY_PLATFORMS.map(p => `
+      <div class="apikey-row" data-platform="${p.id}">
+        <div class="apikey-platform">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+        </div>
+        <div class="apikey-info">
+          <div class="apikey-name">${p.name}</div>
+          <div class="apikey-desc">${p.desc}</div>
+        </div>
+        <input type="password" class="apikey-input ${keys[p.id] ? 'has-value' : ''}" 
+               id="apikey-${p.id}" placeholder="API key..." 
+               value="${keys[p.id] || ''}" />
+        <button class="apikey-save" data-platform="${p.id}">Simpan</button>
+      </div>
+    `).join('');
+    list.querySelectorAll('.apikey-save').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const p = btn.dataset.platform;
+        const val = document.getElementById('apikey-' + p).value.trim();
+        if (!val) { toast('API key kosong', 'err'); return; }
+        await dbPut('apiKeys/' + p, val);
+        document.getElementById('apikey-' + p).classList.add('has-value');
+        toast('API key ' + p + ' tersimpan');
+      });
+    });
+  } catch (e) {
+    list.innerHTML = '<div class="empty"><p style="color:var(--err)">Gagal: ' + e.message + '</p></div>';
+  }
+}
+
+/* ============ CONFIG ============ */
+async function loadConfig() {
+  try {
+    const cfg = await dbGet('config') || {};
+    $('#bannerText').value = cfg.bannerText || '';
+    $('#maintenanceMode').value = String(cfg.maintenance || false);
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+$('#saveConfigBtn').addEventListener('click', async () => {
+  try {
+    await dbPut('config', {
+      bannerText: $('#bannerText').value.trim(),
+      maintenance: $('#maintenanceMode').value === 'true',
+      updatedAt: Date.now()
+    });
+    toast('Konfigurasi tersimpan');
+  } catch (e) {
+    toast('Gagal: ' + e.message, 'err');
+  }
+});
+</script>
+</body>
+</html>

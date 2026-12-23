@@ -1,0 +1,2961 @@
+<!DOCTYPE html>
+<html lang="id" data-mode="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+<title>NDRATIK — All-in-One Media Downloader</title>
+<meta name="description" content="Your media workspace. Simpan video, foto, dan audio dari 30+ platform. Gratis tanpa akun. Dibuat oleh Mahendra (@ryedz.id)." />
+<meta name="theme-color" content="#08090B" />
+<meta name="referrer" content="no-referrer" />
+<meta property="og:title" content="NDRATIK v4.0 — All-in-One Media Downloader" />
+<meta property="og:description" content="Your media workspace. Simpan video, foto, dan audio dari 30+ platform." />
+<meta property="og:image" content="https://picsum.photos/seed/ndratikog/1200/630" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="manifest" href="/manifest.json" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23E53945'/%3E%3Cstop offset='1' stop-color='%23FF5A67'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%2308090B'/%3E%3Ccircle cx='32' cy='32' r='23' fill='url(%23g)'/%3E%3Ctext x='32' y='42' font-family='Inter,Arial,sans-serif' font-size='26' font-weight='900' fill='%23fff' text-anchor='middle'%3EN%3C/text%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<script>
+try {
+  const r = document.documentElement;
+  const t = localStorage.getItem('ndratik.theme');
+  r.dataset.mode = t === 'light' ? 'light' : 'dark';
+  const p = JSON.parse(localStorage.getItem('ndratik.prefs') || '{}');
+  r.dataset.reduced = String(!!p.reducedMotion);
+} catch {}
+</script>
+<style>
+:root {
+  --bg: #08090B;
+  --surface: #121418;
+  --surface-2: #1a1d22;
+  --glass: rgba(255,255,255,0.055);
+  --glass-2: rgba(255,255,255,0.08);
+  --accent: #E53945;
+  --accent-2: #FF5A67;
+  --accent-glow: rgba(229,57,69,0.45);
+  --text: #F5F5F5;
+  --muted: #92949B;
+  --border: rgba(255,255,255,0.09);
+  --border-2: rgba(255,255,255,0.14);
+  --ok: #3ddc97;
+  --warn: #ffb84d;
+  --err: #ff5a67;
+  --radius: 16px;
+  --radius-lg: 24px;
+  --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  --shadow-lg: 0 24px 64px rgba(0,0,0,0.6);
+  --font: 'Inter', system-ui, -apple-system, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+}
+[data-mode="light"] {
+  --bg: #f7f7f9;
+  --surface: #ffffff;
+  --surface-2: #f0f1f4;
+  --glass: rgba(0,0,0,0.035);
+  --glass-2: rgba(0,0,0,0.06);
+  --text: #14161a;
+  --muted: #6b6e76;
+  --border: rgba(0,0,0,0.08);
+  --border-2: rgba(0,0,0,0.14);
+  --shadow: 0 8px 32px rgba(0,0,0,0.08);
+  --shadow-lg: 0 24px 64px rgba(0,0,0,0.14);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  transition: background .3s, color .3s;
+  min-height: 100vh;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% -10%, rgba(229,57,69,0.12), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 100% 100%, rgba(229,57,69,0.06), transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+}
+[data-mode="light"] body::before {
+  background:
+    radial-gradient(ellipse 80% 60% at 50% -10%, rgba(229,57,69,0.06), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 100% 100%, rgba(229,57,69,0.03), transparent 60%);
+}
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px; position: relative; z-index: 1; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; cursor: pointer; border: none; background: none; color: inherit; -webkit-tap-highlight-color: transparent; }
+input, textarea { font: inherit; }
+img { max-width: 100%; display: block; }
+::selection { background: var(--accent); color: #fff; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.skip {
+  position: absolute; left: -9999px; top: 0; z-index: 999;
+  background: var(--accent); color: #fff; padding: 12px 20px; border-radius: 0 0 8px 0;
+}
+.skip:focus { left: 0; }
+
+/* ===== SCROLL PROGRESS ===== */
+.scroll-progress {
+  position: fixed; top: 0; left: 0; height: 2px; width: 0%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  z-index: 1000;
+  transition: width .1s linear;
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+/* ===== NAVBAR ===== */
+.navbar {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+  width: calc(100% - 32px); max-width: 1160px;
+  background: rgba(18,20,24,0.72);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  z-index: 100;
+  transition: all .35s cubic-bezier(0.4,0,0.2,1);
+}
+[data-mode="light"] .navbar { background: rgba(255,255,255,0.78); }
+.navbar.shrunk {
+  top: 8px;
+  max-width: 900px;
+  border-radius: 16px;
+  background: rgba(18,20,24,0.88);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+[data-mode="light"] .navbar.shrunk { background: rgba(255,255,255,0.92); box-shadow: 0 8px 32px rgba(0,0,0,0.12); }
+.nav-in {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px;
+  transition: padding .35s;
+}
+.navbar.shrunk .nav-in { padding: 8px 14px; }
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 800; font-size: 18px; letter-spacing: -0.02em;
+  flex-shrink: 0;
+}
+.brand-logo {
+  width: 32px; height: 32px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  display: grid; place-items: center;
+  color: #fff; font-weight: 900; font-size: 16px;
+  box-shadow: 0 4px 16px var(--accent-glow);
+  transition: transform .35s;
+}
+.navbar.shrunk .brand-logo { width: 28px; height: 28px; font-size: 14px; }
+.brand:hover .brand-logo { transform: rotate(-8deg) scale(1.05); }
+.brand-name { transition: font-size .35s; }
+.navbar.shrunk .brand-name { font-size: 16px; }
+.nav-links {
+  display: flex; align-items: center; gap: 4px;
+  margin-left: 8px;
+}
+.nav-links a {
+  padding: 8px 14px; border-radius: 10px;
+  font-size: 14px; font-weight: 500; color: var(--muted);
+  transition: all .2s;
+}
+.nav-links a:hover, .nav-links a.active {
+  color: var(--text); background: var(--glass);
+}
+.nav-tools {
+  display: flex; align-items: center; gap: 6px;
+  margin-left: auto;
+}
+.icon-btn {
+  width: 38px; height: 38px; border-radius: 10px;
+  display: grid; place-items: center;
+  color: var(--muted);
+  transition: all .2s;
+  position: relative;
+}
+.icon-btn:hover { color: var(--text); background: var(--glass); }
+.icon-btn:active { transform: scale(0.92); }
+.icon-btn .badge {
+  position: absolute; top: 4px; right: 4px;
+  min-width: 16px; height: 16px; padding: 0 4px;
+  background: var(--accent); color: #fff;
+  border-radius: 8px; font-size: 10px; font-weight: 700;
+  display: grid; place-items: center;
+}
+.icon-btn svg { width: 19px; height: 19px; }
+.nav-divider { width: 1px; height: 24px; background: var(--border); margin: 0 4px; }
+.menu-btn { display: none; }
+
+/* ===== MOBILE MENU ===== */
+.mobile-menu {
+  position: fixed; inset: 0; z-index: 99;
+  background: rgba(8,9,11,0.95);
+  backdrop-filter: blur(20px);
+  display: none;
+  padding: 100px 24px 24px;
+  animation: fadeIn .3s ease;
+}
+[data-mode="light"] .mobile-menu { background: rgba(247,247,249,0.97); }
+.mobile-menu.open { display: block; }
+.mobile-menu nav { display: flex; flex-direction: column; gap: 4px; }
+.mobile-menu nav a {
+  padding: 16px 20px; border-radius: 14px;
+  font-size: 18px; font-weight: 600;
+  color: var(--text);
+  display: flex; align-items: center; justify-content: space-between;
+  transition: all .2s;
+}
+.mobile-menu nav a:hover { background: var(--glass); }
+.mobile-menu nav a::after {
+  content: '→'; color: var(--accent); opacity: 0; transition: all .2s;
+}
+.mobile-menu nav a:hover::after { opacity: 1; transform: translateX(4px); }
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 0 0 var(--accent-glow); }
+  50% { box-shadow: 0 0 0 8px transparent; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes wave {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+/* ===== HERO ===== */
+.hero {
+  padding: 140px 0 60px;
+  position: relative;
+  overflow: hidden;
+}
+.hero-orb {
+  position: absolute;
+  width: 600px; height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent) 0%, transparent 70%);
+  opacity: 0.15;
+  filter: blur(80px);
+  top: -200px; right: -200px;
+  animation: orbFloat 12s ease-in-out infinite;
+  pointer-events: none;
+}
+.hero-orb-2 {
+  width: 400px; height: 400px;
+  left: -150px; top: 40%; right: auto;
+  opacity: 0.1;
+  animation-delay: -6s;
+}
+@keyframes orbFloat {
+  0%, 100% { transform: translate(0,0) scale(1); }
+  50% { transform: translate(-30px, 40px) scale(1.1); }
+}
+.hero-inner { position: relative; z-index: 2; text-align: center; }
+.hero-credit {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 14px; border-radius: 100px;
+  background: var(--glass); border: 1px solid var(--border);
+  font-size: 13px; font-weight: 500; color: var(--muted);
+  margin-bottom: 24px;
+}
+.hero-credit a { color: var(--accent); font-weight: 600; }
+.hero-credit a:hover { text-decoration: underline; }
+.hero-credit .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 8px var(--ok);
+  animation: pulseDot 2s ease-in-out infinite;
+}
+@keyframes pulseDot { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+.hero h1 {
+  font-size: clamp(42px, 8vw, 88px);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+  margin-bottom: 20px;
+}
+.hero h1 .grad {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2) 50%, #ff8a94);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.hero .sub {
+  font-size: clamp(16px, 2.2vw, 19px);
+  color: var(--muted);
+  max-width: 560px; margin: 0 auto 12px;
+}
+.hero .sub strong { color: var(--text); font-weight: 600; }
+.hero-tagline {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; color: var(--muted);
+  margin-top: 4px;
+}
+.hero-tagline::before, .hero-tagline::after {
+  content: ''; width: 24px; height: 1px; background: var(--border-2);
+}
+
+/* ===== CONSOLE ===== */
+.console {
+  max-width: 760px; margin: 40px auto 0;
+  background: rgba(18,20,24,0.72);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-lg), 0 0 80px rgba(229,57,69,0.08);
+  position: relative;
+  overflow: hidden;
+}
+[data-mode="light"] .console { background: rgba(255,255,255,0.85); }
+.console::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0.6;
+}
+.platform-tabs {
+  display: flex; gap: 6px; margin-bottom: 16px;
+  overflow-x: auto; scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.platform-tabs::-webkit-scrollbar { display: none; }
+.ptab {
+  flex-shrink: 0;
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 14px; border-radius: 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  font-size: 13px; font-weight: 600; color: var(--muted);
+  transition: all .25s cubic-bezier(0.4,0,0.2,1);
+  white-space: nowrap;
+}
+.ptab:hover { color: var(--text); background: var(--glass); }
+.ptab.active {
+  color: var(--text);
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  border-color: transparent;
+  box-shadow: 0 4px 16px var(--accent-glow);
+}
+.ptab.active svg, .ptab.active .tab-logo { filter: brightness(0) invert(1); }
+.ptab svg { width: 18px; height: 18px; flex-shrink: 0; }
+.ptab .more {
+  padding: 9px 12px;
+  color: var(--muted);
+}
+.input-row {
+  display: flex; gap: 8px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 6px;
+  transition: all .3s cubic-bezier(0.4,0,0.2,1);
+  position: relative;
+}
+.input-row.focused {
+  border-color: var(--accent);
+  background: var(--glass-2);
+  box-shadow: 0 0 0 4px var(--accent-glow);
+}
+.input-row.detected { border-color: var(--ok); box-shadow: 0 0 0 4px rgba(61,220,151,0.2); }
+.input-icon {
+  display: grid; place-items: center;
+  width: 44px; color: var(--muted);
+  transition: color .3s;
+}
+.input-row.focused .input-icon { color: var(--accent); }
+.input-row.detected .input-icon { color: var(--ok); }
+.input-icon svg { width: 20px; height: 20px; }
+#urlInput {
+  flex: 1; background: transparent; border: none; outline: none;
+  color: var(--text); font-size: 15px; font-weight: 500;
+  padding: 10px 4px;
+  min-width: 0;
+}
+#urlInput::placeholder { color: var(--muted); }
+.paste-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 0 14px; border-radius: 12px;
+  background: var(--glass-2);
+  color: var(--muted);
+  font-size: 13px; font-weight: 600;
+  transition: all .2s;
+  flex-shrink: 0;
+}
+.paste-btn:hover { color: var(--text); background: var(--border-2); }
+.paste-btn svg { width: 15px; height: 15px; }
+.submit-row {
+  display: flex; gap: 8px; margin-top: 12px;
+}
+.btn-primary {
+  flex: 1;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 14px 24px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff; font-weight: 700; font-size: 15px;
+  border-radius: 14px;
+  box-shadow: 0 6px 24px var(--accent-glow);
+  transition: all .25s cubic-bezier(0.4,0,0.2,1);
+  position: relative;
+  overflow: hidden;
+}
+.btn-primary::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, transparent, rgba(255,255,255,0.2), transparent);
+  transform: translateX(-100%);
+  transition: transform .6s;
+}
+.btn-primary:hover::before { transform: translateX(100%); }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 32px var(--accent-glow); }
+.btn-primary:active { transform: translateY(0) scale(0.98); }
+.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+.btn-primary svg { width: 18px; height: 18px; }
+.btn-primary.loading .btn-text { opacity: 0; }
+.btn-primary.loading::after {
+  content: ''; position: absolute;
+  width: 20px; height: 20px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+.btn-secondary {
+  display: flex; align-items: center; gap: 8px;
+  padding: 14px 18px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  color: var(--text); font-weight: 600; font-size: 14px;
+  border-radius: 14px;
+  transition: all .2s;
+}
+.btn-secondary:hover { background: var(--glass-2); border-color: var(--border-2); }
+.btn-secondary svg { width: 17px; height: 17px; }
+.feedback {
+  margin-top: 14px; min-height: 20px;
+  font-size: 13px; color: var(--muted);
+  display: flex; align-items: center; gap: 8px;
+  transition: all .3s;
+}
+.feedback.ok { color: var(--ok); }
+.feedback.err { color: var(--err); }
+.feedback svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+/* ===== RESULT PANEL ===== */
+.result-panel {
+  max-width: 760px; margin: 24px auto 0;
+  background: rgba(18,20,24,0.72);
+  backdrop-filter: blur(24px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  display: none;
+  animation: slideUp .4s cubic-bezier(0.4,0,0.2,1);
+  box-shadow: var(--shadow-lg);
+}
+[data-mode="light"] .result-panel { background: rgba(255,255,255,0.85); }
+.result-panel.show { display: block; }
+.result-head {
+  display: flex; gap: 16px; margin-bottom: 16px;
+}
+.result-thumb {
+  width: 120px; height: 120px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: var(--surface-2);
+  flex-shrink: 0;
+  filter: blur(20px);
+  opacity: 0;
+  transition: filter .8s ease, opacity .8s ease;
+}
+.result-thumb.revealed { filter: blur(0); opacity: 1; }
+.result-info { flex: 1; min-width: 0; }
+.result-title {
+  font-size: 17px; font-weight: 700;
+  margin-bottom: 6px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.result-meta {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  font-size: 12px; color: var(--muted);
+}
+.result-meta span {
+  padding: 3px 8px; border-radius: 6px;
+  background: var(--glass);
+}
+.result-meta .platform-tag {
+  background: var(--accent); color: #fff; font-weight: 600;
+}
+.formats-title {
+  font-size: 13px; font-weight: 600; color: var(--muted);
+  margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.05em;
+}
+.format-list { display: flex; flex-direction: column; gap: 8px; }
+.format-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: all .2s;
+  cursor: pointer;
+}
+.format-item:hover {
+  background: var(--glass-2);
+  border-color: var(--accent);
+  transform: translateX(4px);
+}
+.format-icon {
+  width: 40px; height: 40px; border-radius: 10px;
+  display: grid; place-items: center;
+  background: var(--surface-2);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.format-icon svg { width: 20px; height: 20px; }
+.format-info { flex: 1; min-width: 0; }
+.format-label { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.format-size { font-size: 12px; color: var(--muted); }
+.format-save {
+  padding: 8px 14px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff; font-size: 13px; font-weight: 700;
+  display: flex; align-items: center; gap: 6px;
+  transition: all .2s;
+  flex-shrink: 0;
+}
+.format-save:hover { transform: scale(1.05); box-shadow: 0 4px 16px var(--accent-glow); }
+.format-save svg { width: 14px; height: 14px; }
+.result-actions {
+  display: flex; gap: 8px; margin-top: 16px;
+}
+.result-actions button {
+  flex: 1; padding: 10px;
+  border-radius: 10px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 13px; font-weight: 600;
+  transition: all .2s;
+}
+.result-actions button:hover { color: var(--text); background: var(--glass-2); }
+
+/* ===== SECTIONS COMMON ===== */
+section { padding: 80px 0; position: relative; z-index: 1; }
+.section-head { text-align: center; margin-bottom: 48px; }
+.section-head .kicker {
+  display: inline-block;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 12px;
+  padding: 5px 12px;
+  background: rgba(229,57,69,0.1);
+  border: 1px solid rgba(229,57,69,0.2);
+  border-radius: 100px;
+}
+.section-head h2 {
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  margin-bottom: 12px;
+}
+.section-head h2 em {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--accent);
+}
+.section-head p {
+  font-size: 16px; color: var(--muted);
+  max-width: 560px; margin: 0 auto;
+}
+
+/* ===== PLATFORM STRIP ===== */
+.platform-strip {
+  padding: 24px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+  position: relative;
+}
+.platform-strip::before, .platform-strip::after {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 80px;
+  z-index: 2; pointer-events: none;
+}
+.platform-strip::before { left: 0; background: linear-gradient(90deg, var(--bg), transparent); }
+.platform-strip::after { right: 0; background: linear-gradient(-90deg, var(--bg), transparent); }
+.strip-track {
+  display: flex; gap: 40px; width: max-content;
+  animation: scrollStrip 40s linear infinite;
+}
+.platform-strip:hover .strip-track { animation-play-state: paused; }
+@keyframes scrollStrip {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.strip-item {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 14px; font-weight: 600; color: var(--muted);
+  white-space: nowrap;
+  transition: color .2s;
+}
+.strip-item:hover { color: var(--text); }
+.strip-item svg { width: 24px; height: 24px; flex-shrink: 0; }
+
+/* ===== FEATURES ===== */
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+.feature-card {
+  padding: 24px;
+  background: rgba(18,20,24,0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: all .35s cubic-bezier(0.4,0,0.2,1);
+  position: relative;
+  overflow: hidden;
+}
+[data-mode="light"] .feature-card { background: rgba(255,255,255,0.7); }
+.feature-card::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at 0% 0%, var(--accent-glow), transparent 60%);
+  opacity: 0; transition: opacity .35s;
+}
+.feature-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--border-2);
+  box-shadow: var(--shadow-lg);
+}
+.feature-card:hover::before { opacity: 0.15; }
+.feature-icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  display: grid; place-items: center;
+  color: var(--accent);
+  margin-bottom: 16px;
+  position: relative;
+  transition: all .35s;
+}
+.feature-card:hover .feature-icon {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 6px 20px var(--accent-glow);
+  transform: scale(1.05);
+}
+.feature-icon svg { width: 22px; height: 22px; }
+.feature-card h3 {
+  font-size: 17px; font-weight: 700;
+  margin-bottom: 8px;
+  position: relative;
+}
+.feature-card p {
+  font-size: 14px; color: var(--muted);
+  position: relative;
+  line-height: 1.6;
+}
+
+/* ===== HOW IT WORKS ===== */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.step {
+  padding: 28px 24px;
+  background: rgba(18,20,24,0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  position: relative;
+  transition: all .3s;
+}
+[data-mode="light"] .step { background: rgba(255,255,255,0.7); }
+.step:hover { transform: translateY(-4px); border-color: var(--border-2); }
+.step-num {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.1em;
+  color: var(--accent);
+  margin-bottom: 14px;
+  text-transform: uppercase;
+}
+.step-num svg { width: 16px; height: 16px; }
+.step h3 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+.step p { font-size: 14px; color: var(--muted); margin-bottom: 16px; }
+.step ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.step li {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; color: var(--muted);
+}
+.step li svg { width: 14px; height: 14px; color: var(--ok); flex-shrink: 0; }
+
+/* ===== PLATFORM EXPLORER ===== */
+.explorer-controls {
+  display: flex; flex-direction: column; gap: 16px;
+  margin-bottom: 32px;
+}
+.search-box {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  max-width: 400px; margin: 0 auto; width: 100%;
+  transition: all .2s;
+}
+.search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-glow); }
+.search-box svg { width: 18px; height: 18px; color: var(--muted); flex-shrink: 0; }
+.search-box input {
+  flex: 1; background: transparent; border: none; outline: none;
+  color: var(--text); font-size: 14px;
+}
+.search-box input::placeholder { color: var(--muted); }
+.filters {
+  display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;
+}
+.filter-btn {
+  padding: 8px 16px; border-radius: 100px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  font-size: 13px; font-weight: 600; color: var(--muted);
+  transition: all .2s;
+}
+.filter-btn:hover { color: var(--text); border-color: var(--border-2); }
+.filter-btn.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff; border-color: transparent;
+  box-shadow: 0 4px 16px var(--accent-glow);
+}
+.platform-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+.platform-card {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 16px;
+  background: rgba(18,20,24,0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  transition: all .25s cubic-bezier(0.4,0,0.2,1);
+  cursor: pointer;
+}
+[data-mode="light"] .platform-card { background: rgba(255,255,255,0.7); }
+.platform-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: 0 8px 24px rgba(229,57,69,0.15);
+}
+.platform-badge {
+  width: 44px; height: 44px; border-radius: 12px;
+  display: grid; place-items: center;
+  background: var(--glass);
+  flex-shrink: 0;
+}
+.platform-badge svg { width: 24px; height: 24px; }
+.platform-info { flex: 1; min-width: 0; }
+.platform-name { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+.platform-desc { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.platform-types { display: flex; gap: 4px; flex-shrink: 0; }
+.platform-types span {
+  width: 26px; height: 26px; border-radius: 7px;
+  display: grid; place-items: center;
+  background: var(--glass);
+  color: var(--muted);
+}
+.platform-types span svg { width: 14px; height: 14px; }
+.explorer-more {
+  display: flex; justify-content: center; margin-top: 28px;
+}
+
+/* ===== MEDIA PLAYGROUND ===== */
+.playground {
+  background: linear-gradient(180deg, transparent, rgba(229,57,69,0.04) 50%, transparent);
+}
+.playground-tabs {
+  display: flex; gap: 8px; justify-content: center;
+  margin-bottom: 28px;
+}
+.pg-tab {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 20px; border-radius: 100px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  font-size: 14px; font-weight: 600; color: var(--muted);
+  transition: all .25s;
+}
+.pg-tab:hover { color: var(--text); border-color: var(--border-2); }
+.pg-tab.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff; border-color: transparent;
+  box-shadow: 0 4px 16px var(--accent-glow);
+}
+.pg-tab svg { width: 17px; height: 17px; }
+.playground-stage {
+  max-width: 720px; margin: 0 auto;
+  background: rgba(18,20,24,0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-lg);
+}
+[data-mode="light"] .playground-stage { background: rgba(255,255,255,0.8); }
+.pg-media {
+  width: 100%; border-radius: 14px;
+  background: var(--surface-2);
+  overflow: hidden;
+  margin-bottom: 16px;
+  position: relative;
+}
+.pg-media video, .pg-media img, .pg-media audio {
+  width: 100%; display: block;
+}
+.pg-media img { aspect-ratio: 16/9; object-fit: cover; }
+.pg-info {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px;
+}
+.pg-info-text { min-width: 0; }
+.pg-info-text strong { display: block; font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+.pg-info-text small { font-size: 12px; color: var(--muted); }
+.pg-save {
+  display: flex; align-items: center; gap: 6px;
+  padding: 10px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff; font-size: 13px; font-weight: 700;
+  transition: all .2s;
+  flex-shrink: 0;
+}
+.pg-save:hover { transform: scale(1.05); box-shadow: 0 4px 16px var(--accent-glow); }
+.pg-save svg { width: 15px; height: 15px; }
+
+/* ===== TOOL LAB ===== */
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+.tool-card {
+  padding: 24px;
+  background: rgba(18,20,24,0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: all .3s;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+[data-mode="light"] .tool-card { background: rgba(255,255,255,0.7); }
+.tool-card:hover { transform: translateY(-4px); border-color: var(--accent); box-shadow: var(--shadow-lg); }
+.tool-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 12px; margin-bottom: 12px;
+}
+.tool-icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  display: grid; place-items: center;
+  color: var(--accent);
+}
+.tool-icon svg { width: 22px; height: 22px; }
+.tool-tag {
+  padding: 4px 10px; border-radius: 100px;
+  font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+.tool-tag.free { background: rgba(61,220,151,0.15); color: var(--ok); border: 1px solid rgba(61,220,151,0.3); }
+.tool-tag.premium { background: rgba(255,184,77,0.15); color: var(--warn); border: 1px solid rgba(255,184,77,0.3); }
+.tool-card h3 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+.tool-card p { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 12px; }
+.tool-meta {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--muted);
+}
+.tool-meta svg { width: 14px; height: 14px; }
+.tool-lab-note {
+  text-align: center;
+  margin-top: 28px;
+  padding: 16px;
+  background: var(--glass);
+  border: 1px dashed var(--border-2);
+  border-radius: 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.tool-lab-note strong { color: var(--text); }
+
+/* ===== FAQ ===== */
+.faq-list {
+  max-width: 720px; margin: 0 auto;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.faq-item {
+  background: rgba(18,20,24,0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  transition: all .3s;
+}
+[data-mode="light"] .faq-item { background: rgba(255,255,255,0.7); }
+.faq-item.open { border-color: var(--accent); }
+.faq-q {
+  width: 100%; padding: 18px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px;
+  font-size: 15px; font-weight: 600; text-align: left;
+  color: var(--text);
+  transition: all .2s;
+}
+.faq-q:hover { color: var(--accent); }
+.faq-q svg {
+  width: 20px; height: 20px; color: var(--muted);
+  transition: transform .3s;
+  flex-shrink: 0;
+}
+.faq-item.open .faq-q svg { transform: rotate(180deg); color: var(--accent); }
+.faq-a {
+  max-height: 0; overflow: hidden;
+  transition: max-height .4s cubic-bezier(0.4,0,0.2,1);
+}
+.faq-a-inner {
+  padding: 0 20px 18px;
+  font-size: 14px; color: var(--muted);
+  line-height: 1.65;
+}
+
+/* ===== FOOTER ===== */
+footer {
+  padding: 60px 0 120px;
+  border-top: 1px solid var(--border);
+  position: relative;
+  z-index: 1;
+}
+.footer-in {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 40px;
+  margin-bottom: 40px;
+}
+.footer-brand { max-width: 320px; }
+.footer-brand .brand { margin-bottom: 12px; }
+.footer-brand p { font-size: 14px; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
+.footer-social { display: flex; gap: 8px; }
+.footer-social a {
+  width: 38px; height: 38px; border-radius: 10px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  display: grid; place-items: center;
+  color: var(--muted);
+  transition: all .2s;
+}
+.footer-social a:hover { color: var(--accent); border-color: var(--accent); transform: translateY(-2px); }
+.footer-social svg { width: 18px; height: 18px; }
+.footer-col h4 {
+  font-size: 13px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+.footer-col a {
+  display: block; padding: 6px 0;
+  font-size: 14px; color: var(--muted);
+  transition: color .2s;
+}
+.footer-col a:hover { color: var(--accent); }
+.footer-bottom {
+  padding-top: 28px;
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap;
+  font-size: 13px; color: var(--muted);
+}
+.footer-bottom strong { color: var(--text); }
+
+/* ===== MODAL / DRAWER ===== */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(8px);
+  display: none;
+  align-items: center; justify-content: center;
+  padding: 20px;
+  animation: fadeIn .25s ease;
+}
+.modal-backdrop.open { display: flex; }
+.modal {
+  width: 100%; max-width: 520px;
+  max-height: 85vh;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  animation: scaleIn .3s cubic-bezier(0.4,0,0.2,1);
+}
+.modal-head {
+  padding: 20px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.modal-head h3 { font-size: 17px; font-weight: 700; }
+.modal-close {
+  width: 34px; height: 34px; border-radius: 9px;
+  display: grid; place-items: center;
+  color: var(--muted);
+  transition: all .2s;
+}
+.modal-close:hover { color: var(--text); background: var(--glass); }
+.modal-close svg { width: 18px; height: 18px; }
+.modal-body {
+  padding: 20px 24px;
+  overflow-y: auto;
+  flex: 1;
+}
+.modal-body::-webkit-scrollbar { width: 6px; }
+.modal-body::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 3px; }
+
+/* bottom sheet mobile */
+@media (max-width: 640px) {
+  .modal-backdrop { align-items: flex-end; padding: 0; }
+  .modal {
+    max-width: 100%;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    max-height: 90vh;
+    animation: sheetUp .35s cubic-bezier(0.4,0,0.2,1);
+  }
+  @keyframes sheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+}
+
+/* ===== HISTORY ITEM ===== */
+.history-list { display: flex; flex-direction: column; gap: 8px; }
+.history-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: all .2s;
+}
+.history-item:hover { border-color: var(--border-2); background: var(--glass-2); }
+.history-platform {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: var(--surface-2);
+  display: grid; place-items: center;
+  flex-shrink: 0;
+}
+.history-platform svg { width: 18px; height: 18px; }
+.history-info { flex: 1; min-width: 0; }
+.history-url { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-time { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.history-fav {
+  width: 32px; height: 32px; border-radius: 8px;
+  display: grid; place-items: center;
+  color: var(--muted);
+  transition: all .2s;
+  flex-shrink: 0;
+}
+.history-fav:hover { color: var(--accent); background: var(--glass); }
+.history-fav.active { color: var(--accent); }
+.history-fav svg { width: 16px; height: 16px; }
+.history-del {
+  width: 32px; height: 32px; border-radius: 8px;
+  display: grid; place-items: center;
+  color: var(--muted);
+  transition: all .2s;
+  flex-shrink: 0;
+}
+.history-del:hover { color: var(--err); background: var(--glass); }
+.history-del svg { width: 16px; height: 16px; }
+.empty-state {
+  text-align: center; padding: 40px 20px;
+  color: var(--muted);
+}
+.empty-state svg { width: 48px; height: 48px; margin-bottom: 12px; opacity: 0.5; }
+.empty-state p { font-size: 14px; }
+
+/* ===== SETTINGS ===== */
+.settings-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.settings-row:last-child { border-bottom: none; }
+.settings-info { flex: 1; min-width: 0; }
+.settings-info strong { display: block; font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.settings-info small { font-size: 12px; color: var(--muted); }
+.toggle {
+  position: relative; width: 44px; height: 26px;
+  background: var(--border-2); border-radius: 100px;
+  transition: background .2s; flex-shrink: 0;
+}
+.toggle::after {
+  content: ''; position: absolute;
+  top: 3px; left: 3px; width: 20px; height: 20px;
+  background: #fff; border-radius: 50%;
+  transition: transform .25s cubic-bezier(0.4,0,0.2,1);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+}
+.toggle.on { background: var(--accent); }
+.toggle.on::after { transform: translateX(18px); }
+
+/* ===== QUEUE ===== */
+.queue-item {
+  padding: 14px 16px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+.queue-head {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 8px;
+}
+.queue-title { flex: 1; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.queue-status {
+  padding: 3px 8px; border-radius: 6px;
+  font-size: 11px; font-weight: 700;
+  text-transform: uppercase;
+}
+.queue-status.queued { background: rgba(146,148,155,0.2); color: var(--muted); }
+.queue-status.downloading { background: rgba(229,57,69,0.2); color: var(--accent); }
+.queue-status.done { background: rgba(61,220,151,0.2); color: var(--ok); }
+.queue-status.failed { background: rgba(255,90,103,0.2); color: var(--err); }
+.queue-progress {
+  height: 4px; background: var(--surface-2); border-radius: 2px;
+  overflow: hidden; position: relative;
+}
+.queue-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  border-radius: 2px;
+  transition: width .3s;
+  position: relative;
+}
+.queue-progress-fill::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+  animation: shimmer 1.5s infinite;
+  background-size: 200% 100%;
+}
+.queue-actions { display: flex; gap: 6px; margin-top: 10px; }
+.queue-actions button {
+  padding: 6px 12px; border-radius: 8px;
+  font-size: 12px; font-weight: 600;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  transition: all .2s;
+}
+.queue-actions button:hover { color: var(--text); border-color: var(--border-2); }
+
+/* ===== TOAST ===== */
+.toast-wrap {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  z-index: 300;
+  display: flex; flex-direction: column; gap: 8px;
+  pointer-events: none;
+  align-items: center;
+}
+.toast {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  font-size: 13px; font-weight: 500;
+  animation: toastIn .3s cubic-bezier(0.4,0,0.2,1);
+  pointer-events: auto;
+  max-width: 90vw;
+}
+.toast.ok { border-color: rgba(61,220,151,0.4); }
+.toast.err { border-color: rgba(255,90,103,0.4); }
+.toast svg { width: 16px; height: 16px; flex-shrink: 0; }
+.toast.ok svg { color: var(--ok); }
+.toast.err svg { color: var(--err); }
+.toast.out { animation: toastOut .3s ease forwards; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(20px) scale(0.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes toastOut { to { opacity: 0; transform: translateY(20px) scale(0.9); } }
+
+/* ===== QUICK DOCK (MOBILE) ===== */
+.quick-dock {
+  position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+  z-index: 90;
+  display: none;
+  background: rgba(18,20,24,0.88);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 6px;
+  box-shadow: var(--shadow-lg);
+  transition: all .35s cubic-bezier(0.4,0,0.2,1);
+}
+[data-mode="light"] .quick-dock { background: rgba(255,255,255,0.92); }
+.quick-dock.expanded { border-radius: 26px; padding: 8px; }
+.dock-items { display: flex; gap: 2px; }
+.dock-item {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 8px 14px; border-radius: 16px;
+  color: var(--muted);
+  transition: all .25s cubic-bezier(0.4,0,0.2,1);
+  min-width: 64px;
+}
+.dock-item:hover, .dock-item.active { color: var(--text); background: var(--glass); }
+.dock-item.active { color: var(--accent); }
+.dock-item svg { width: 20px; height: 20px; }
+.dock-item span { font-size: 10px; font-weight: 600; }
+.quick-dock.expanded .dock-item { padding: 10px 18px; }
+.quick-dock.expanded .dock-item svg { width: 22px; height: 22px; }
+
+/* ===== BULK LINKS ===== */
+.bulk-textarea {
+  width: 100%; min-height: 160px;
+  padding: 14px 16px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 14px;
+  font-family: var(--font);
+  resize: vertical;
+  outline: none;
+  transition: all .2s;
+}
+.bulk-textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-glow); }
+.bulk-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+/* ===== TOOL PREVIEW IFRAME ===== */
+.tool-iframe-wrap {
+  width: 100%; height: 60vh;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.tool-iframe-wrap iframe {
+  width: 100%; height: 100%; border: none;
+  background: #fff;
+}
+
+/* ===== REVEAL ANIMATION ===== */
+[data-appear] {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity .7s cubic-bezier(0.4,0,0.2,1), transform .7s cubic-bezier(0.4,0,0.2,1);
+}
+[data-appear].shown { opacity: 1; transform: translateY(0); }
+[data-appear].d1 { transition-delay: .08s; }
+[data-appear].d2 { transition-delay: .16s; }
+[data-appear].d3 { transition-delay: .24s; }
+[data-appear].d4 { transition-delay: .32s; }
+[data-appear].d5 { transition-delay: .4s; }
+[data-appear].d6 { transition-delay: .48s; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 960px) {
+  .nav-links { display: none; }
+  .menu-btn { display: grid; }
+  .nav-tools .hide-mobile { display: none; }
+  .footer-in { grid-template-columns: 1fr 1fr; }
+  .footer-brand { grid-column: 1 / -1; max-width: 100%; }
+  .quick-dock { display: block; }
+  footer { padding-bottom: 140px; }
+  .toast-wrap { bottom: 100px; }
+}
+@media (max-width: 640px) {
+  .hero { padding: 120px 0 40px; }
+  .console { padding: 16px; margin-top: 28px; }
+  .result-head { flex-direction: column; }
+  .result-thumb { width: 100%; height: 180px; }
+  .platform-tabs { gap: 4px; }
+  .ptab { padding: 8px 12px; font-size: 12px; }
+  .ptab span { display: none; }
+  .ptab.active span { display: inline; }
+  .submit-row { flex-direction: column; }
+  .btn-secondary { justify-content: center; }
+  .footer-in { grid-template-columns: 1fr; }
+  .footer-bottom { flex-direction: column; text-align: center; }
+  .section-head h2 { font-size: 28px; }
+  .playground-tabs { flex-wrap: wrap; }
+  .dock-item { min-width: 56px; padding: 8px 10px; }
+  .dock-item span { font-size: 9px; }
+  .quick-dock.expanded .dock-item { padding: 10px 14px; }
+}
+
+/* ===== REDUCED MOTION ===== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .hero-orb, .strip-track { animation: none !important; }
+}
+[data-reduced="true"] *, [data-reduced="true"] *::before, [data-reduced="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+[data-reduced="true"] .hero-orb, [data-reduced="true"] .strip-track { animation: none !important; }
+</style>
+</head>
+<body>
+<a class="skip" href="#urlInput">Ke kolom tautan</a>
+<div class="scroll-progress" id="scrollProgress"></div>
+
+<!-- ===== NAVBAR ===== -->
+<header class="navbar" id="navbar">
+  <div class="nav-in">
+    <a class="brand" href="#top" aria-label="NDRATIK - All-in-One Media Downloader">
+      <span class="brand-logo">N</span>
+      <span class="brand-name">NDRATIK</span>
+    </a>
+    <nav class="nav-links" aria-label="Navigasi utama">
+      <a href="#unduh" class="active">Unduh</a>
+      <a href="#cara-pakai">Cara Pakai</a>
+      <a href="#platform">Platform</a>
+      <a href="#playground">Contoh</a>
+      <a href="#toollab">Tool Lab</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="nav-tools">
+      <button class="icon-btn hide-mobile" id="historyBtn" aria-label="Riwayat" title="Riwayat">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+      </button>
+      <button class="icon-btn hide-mobile" id="queueBtn" aria-label="Antrean unduhan" title="Antrean">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg>
+        <span class="badge" id="queueBadge" style="display:none">0</span>
+      </button>
+      <button class="icon-btn hide-mobile" id="settingsBtn" aria-label="Pengaturan" title="Pengaturan">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>
+      </button>
+      <div class="nav-divider hide-mobile"></div>
+      <button class="icon-btn" id="themeBtn" aria-label="Ganti tema" title="Ganti tema">
+        <svg id="themeIcon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </button>
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Buka menu" aria-expanded="false">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ===== MOBILE MENU ===== -->
+<div class="mobile-menu" id="mobileMenu">
+  <nav>
+    <a href="#unduh">Unduh</a>
+    <a href="#cara-pakai">Cara Pakai</a>
+    <a href="#platform">Platform</a>
+    <a href="#playground">Contoh</a>
+    <a href="#toollab">Tool Lab</a>
+    <a href="#faq">FAQ</a>
+    <a href="#" id="mobileHistory">Riwayat</a>
+    <a href="#" id="mobileQueue">Antrean</a>
+    <a href="#" id="mobileSettings">Pengaturan</a>
+  </nav>
+</div>
+
+<!-- ===== HERO ===== -->
+<section class="hero" id="top">
+  <div class="hero-orb"></div>
+  <div class="hero-orb hero-orb-2"></div>
+  <div class="wrap hero-inner">
+    <div class="hero-credit" data-appear>
+      <span class="dot"></span>
+      by <a href="https://www.tiktok.com/@ryedz.id" target="_blank" rel="noreferrer">@ryedz.id</a>
+    </div>
+    <h1 data-appear class="d1">
+      Your media <span class="grad">workspace.</span>
+    </h1>
+    <p class="sub" data-appear class="d2">
+      Simpan video, foto, dan audio dari <strong>30+ platform</strong>.<br/>
+      Gratis, tanpa akun, tanpa batas.
+    </p>
+    <div class="hero-tagline" data-appear class="d3">NDRATIK v4.0 — All-in-One Media Downloader</div>
+  </div>
+
+  <!-- CONSOLE -->
+  <div class="wrap">
+    <div class="console" id="unduh" data-appear class="d3">
+      <div class="platform-tabs" role="tablist" aria-label="Pilih platform">
+        <button class="ptab active" data-platform="aio" role="tab" aria-selected="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>
+          <span>AIO</span>
+        </button>
+        <button class="ptab" data-platform="tiktok" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.05 2h3.24c.34 3.08 2.04 4.89 5.01 5.09v3.53c-1.87-.03-3.46-.62-4.99-1.58v6.83a6.44 6.44 0 1 1-7.32-6.33v3.55a2.97 2.97 0 1 0 3.58 2.86V2Z"/></svg>
+          <span>TikTok</span>
+        </button>
+        <button class="ptab" data-platform="instagram" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
+          <span>Instagram</span>
+        </button>
+        <button class="ptab" data-platform="youtube" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="currentColor"><rect x=".6" y="4" width="22.8" height="16" rx="5"/><path d="M10 8.2v7.6l6-3.8Z" fill="#fff"/></svg>
+          <span>YouTube</span>
+        </button>
+        <button class="ptab more" id="morePlatformsBtn" aria-label="Platform lainnya">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+        </button>
+      </div>
+
+      <div class="input-row" id="inputRow">
+        <span class="input-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" x2="16" y1="12" y2="12"/></svg>
+        </span>
+        <input id="urlInput" type="text" inputmode="url" enterkeyhint="go" autocorrect="off" autocapitalize="none" spellcheck="false" autocomplete="off" maxlength="2048" placeholder="Tempel tautan di sini..." aria-label="Tautan media" />
+        <button type="button" class="paste-btn" id="pasteBtn">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+          Tempel
+        </button>
+      </div>
+
+      <div class="submit-row">
+        <button type="button" class="btn-primary" id="submitBtn">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+          <span class="btn-text">Unduh</span>
+        </button>
+        <button type="button" class="btn-secondary" id="bulkBtn">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5H3"/><path d="M11 12H3"/><path d="M16 19H3"/><path d="M18 9v6"/><path d="M21 12h-6"/></svg>
+          Banyak tautan
+        </button>
+      </div>
+
+      <div class="feedback" id="feedback">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/></svg>
+        <span id="feedbackText">Deteksi platform otomatis — tempel tautan apa saja</span>
+      </div>
+    </div>
+
+    <!-- RESULT PANEL -->
+    <div class="result-panel" id="resultPanel">
+      <div class="result-head">
+        <img class="result-thumb" id="resultThumb" alt="Thumbnail" />
+        <div class="result-info">
+          <div class="result-title" id="resultTitle">—</div>
+          <div class="result-meta" id="resultMeta"></div>
+        </div>
+      </div>
+      <div class="formats-title">Pilih format</div>
+      <div class="format-list" id="formatList"></div>
+      <div class="result-actions">
+        <button id="resultClose">Tutup</button>
+        <button id="resultRetry">Coba lagi</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== PLATFORM STRIP ===== -->
+<div class="platform-strip" data-appear>
+  <div class="strip-track" id="stripTrack"></div>
+</div>
+
+<!-- ===== FEATURES ===== -->
+<section id="fitur">
+  <div class="wrap">
+    <div class="section-head" data-appear>
+      <span class="kicker">Keunggulan</span>
+      <h2>Satu tempat, <em>semua media.</em></h2>
+      <p>Semua yang kamu butuhkan untuk menyimpan media dari internet, dalam satu workspace.</p>
+    </div>
+    <div class="feature-grid">
+      <div class="feature-card" data-appear>
+        <div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg></div>
+        <h3>Deteksi otomatis</h3>
+        <p>AIO mengenali sumber tautan tanpa perlu pindah tab manual.</p>
+      </div>
+      <div class="feature-card" data-appear class="d1">
+        <div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z"/><path d="M12 17v4"/><path d="M8 21h8"/><rect x="2" y="3" width="20" height="14" rx="2"/></svg></div>
+        <h3>Kualitas video</h3>
+        <p>Bandingkan resolusi tersedia sebelum menyimpan video.</p>
+      </div>
+      <div class="feature-card" data-appear class="d2">
+        <div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></div>
+        <h3>Galeri geser</h3>
+        <p>Geser untuk memilih satu foto atau simpan karusel penuh.</p>
+      </div>
+      <div class="feature-card" data-appear class="d3">
+        <div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5H3"/><path d="M11 12H3"/><path d="M11 19H3"/><path d="M21 16V5"/><circle cx="18" cy="16" r="3"/></svg></div>
+        <h3>Audio & sampul</h3>
+        <p>Ekstrak audio TikTok atau pilih lagu dan sampul dari Spotify.</p>
+      </div>
+      <div class="feature-card" data-appear class="d4">
+        <div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></div>
+        <h3>Riwayat lokal</h3>
+        <p>Tandai favorit dan temukan lagi lewat pencarian di browser ini.</p>
+      </div>
+      <div class="feature-card" data-appear class="d5">
+        <div class="feature-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg></div>
+        <h3>Banyak tautan</h3>
+        <p>Periksa hingga 8 tautan sekaligus dan pilih file tiap tautan.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== HOW IT WORKS ===== -->
+<section id="cara-pakai">
+  <div class="wrap">
+    <div class="section-head" data-appear>
+      <span class="kicker">Cara pakai</span>
+      <h2>Tiga langkah <em>untuk mengunduh.</em></h2>
+    </div>
+    <div class="steps">
+      <div class="step" data-appear>
+        <div class="step-num">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          Langkah 01
+        </div>
+        <h3>Salin tautan</h3>
+        <p>Buka konten publik yang ingin kamu simpan.</p>
+        <ul>
+          <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Pilih postingan atau lagu</li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Ketuk Bagikan</li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Pilih Salin tautan</li>
+        </ul>
+      </div>
+      <div class="step" data-appear class="d1">
+        <div class="step-num">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+          Langkah 02
+        </div>
+        <h3>Tempel di NDRATIK</h3>
+        <p>Tempel tautan di kolom unduhan. NDRATIK mengenali platformnya otomatis.</p>
+        <ul>
+          <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Periksa tab yang aktif</li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Tekan Unduh</li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Tunggu pilihan format</li>
+        </ul>
+      </div>
+      <div class="step" data-appear class="d2">
+        <div class="step-num">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+          Langkah 03
+        </div>
+        <h3>Simpan file</h3>
+        <p>Pilih format dan kualitas yang tersedia, lalu simpan ke perangkat.</p>
+        <ul>
+          <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Cek nama dan jenis file</li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Tekan Simpan</li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Lihat folder Unduhan</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== PLATFORM EXPLORER ===== -->
+<section id="platform">
+  <div class="wrap">
+    <div class="section-head" data-appear>
+      <span class="kicker">Platform</span>
+      <h2>Pilih <em>platform.</em></h2>
+      <p>Cari berdasarkan jenis file, lalu pilih platform untuk menempelkan tautannya.</p>
+    </div>
+    <div class="explorer-controls" data-appear>
+      <div class="search-box">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+        <input type="search" id="platformSearch" placeholder="Cari platform..." aria-label="Cari platform" />
+      </div>
+      <div class="filters" role="group" aria-label="Filter jenis media">
+        <button class="filter-btn active" data-filter="all">Semua</button>
+        <button class="filter-btn" data-filter="video">Video</button>
+        <button class="filter-btn" data-filter="foto">Foto</button>
+        <button class="filter-btn" data-filter="audio">Audio</button>
+      </div>
+    </div>
+    <div class="platform-grid" id="platformGrid" data-appear></div>
+    <div class="explorer-more">
+      <button class="btn-secondary" id="expandPlatforms">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        <span>Lihat semua platform</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== MEDIA PLAYGROUND ===== -->
+<section id="playground" class="playground">
+  <div class="wrap">
+    <div class="section-head" data-appear>
+      <span class="kicker">Contoh</span>
+      <h2>Coba unduh <em>tanpa tautan.</em></h2>
+      <p>Coba pemutar video dan audio, atau perbesar foto. Kamu bisa menyimpan ketiga file contoh ini.</p>
+    </div>
+    <div class="playground-tabs" data-appear>
+      <button class="pg-tab active" data-pg="video">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
+        Video
+      </button>
+      <button class="pg-tab" data-pg="foto">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+        Foto
+      </button>
+      <button class="pg-tab" data-pg="audio">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>
+        Audio
+      </button>
+    </div>
+    <div class="playground-stage" data-appear>
+      <div class="pg-media" id="pgMedia"></div>
+      <div class="pg-info">
+        <div class="pg-info-text">
+          <strong id="pgTitle">—</strong>
+          <small id="pgMeta">—</small>
+        </div>
+        <button class="pg-save" id="pgSave">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+          Unduh contoh
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== TOOL LAB ===== -->
+<section id="toollab">
+  <div class="wrap">
+    <div class="section-head" data-appear>
+      <span class="kicker">Tool Lab</span>
+      <h2>Tools <em>tambahan.</em></h2>
+      <p>Kumpulan tools buatan admin yang bisa kamu pakai langsung di dalam NDRATIK.</p>
+    </div>
+    <div class="tool-grid" id="toolGrid" data-appear></div>
+    <div class="tool-lab-note" data-appear>
+      <strong>Admin?</strong> Upload HTML tool melalui panel admin (memerlukan backend).
+    </div>
+  </div>
+</section>
+
+<!-- ===== FAQ ===== -->
+<section id="faq">
+  <div class="wrap">
+    <div class="section-head" data-appear>
+      <span class="kicker">FAQ</span>
+      <h2>Pertanyaan <em>umum.</em></h2>
+    </div>
+    <div class="faq-list" id="faqList" data-appear></div>
+  </div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer>
+  <div class="wrap">
+    <div class="footer-in">
+      <div class="footer-brand">
+        <a class="brand" href="#top">
+          <span class="brand-logo">N</span>
+          <span class="brand-name">NDRATIK</span>
+        </a>
+        <p>Your media workspace. Simpan video, foto, dan audio dari 30+ platform — gratis, tanpa akun.</p>
+        <div class="footer-social">
+          <a href="https://www.tiktok.com/@ryedz.id" target="_blank" rel="noreferrer" aria-label="TikTok @ryedz.id">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.05 2h3.24c.34 3.08 2.04 4.89 5.01 5.09v3.53c-1.87-.03-3.46-.62-4.99-1.58v6.83a6.44 6.44 0 1 1-7.32-6.33v3.55a2.97 2.97 0 1 0 3.58 2.86V2Z"/></svg>
+          </a>
+          <a href="https://whatsapp.com/channel/0029Vb9BCmQ2UPBLwTJYFw1o" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp Channel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4.1 17a9.4 9.4 0 1 1 3.15 3.1L2.7 21.4Z" stroke-linejoin="round"/><path fill="currentColor" d="M8.8 6.9c.4 0 .6.2.8.6l1 2.2c.1.4-.2.7-.9 1.5a8 8 0 0 0 3.6 3.1l1-1.2c.2-.3.4-.3.8-.2l2 .97c.47.25.44.62.34 1.1-.26 1.17-1.6 2.04-2.94 1.9-3.4-.53-7.55-4.1-7.82-7.3 0-1.47.78-2.68 2.11-2.67Z"/></svg>
+          </a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4>Navigasi</h4>
+        <a href="#unduh">Unduh</a>
+        <a href="#cara-pakai">Cara Pakai</a>
+        <a href="#platform">Platform</a>
+        <a href="#playground">Contoh</a>
+        <a href="#toollab">Tool Lab</a>
+        <a href="#faq">FAQ</a>
+      </div>
+      <div class="footer-col">
+        <h4>Kreator</h4>
+        <a href="https://www.tiktok.com/@ryedz.id" target="_blank" rel="noreferrer">TikTok @ryedz.id</a>
+        <a href="https://whatsapp.com/channel/0029Vb9BCmQ2UPBLwTJYFw1o" target="_blank" rel="noopener noreferrer">WhatsApp Channel</a>
+        <a href="#" id="footerSettings">Pengaturan</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2025 <strong>NDRATIK v4.0</strong> — Dibuat oleh <strong>Mahendra</strong> (<a href="https://www.tiktok.com/@ryedz.id" target="_blank" rel="noreferrer" style="color:var(--accent)">@ryedz.id</a>)</span>
+      <span>Hormati hak cipta. Gunakan hanya untuk konten yang diizinkan.</span>
+    </div>
+  </div>
+</footer>
+
+<!-- ===== QUICK DOCK (MOBILE) ===== -->
+<div class="quick-dock" id="quickDock">
+  <div class="dock-items">
+    <button class="dock-item active" data-dock="home">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="dock-item" data-dock="tools">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <span>Tools</span>
+    </button>
+    <button class="dock-item" data-dock="history">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+      <span>History</span>
+    </button>
+    <button class="dock-item" data-dock="settings">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>
+      <span>Settings</span>
+    </button>
+  </div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- ===== MODAL: HISTORY ===== -->
+<div class="modal-backdrop" id="historyModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Riwayat</h3>
+      <button class="modal-close" data-close="historyModal">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="search-box" style="max-width:100%;margin-bottom:12px">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+        <input type="search" id="historySearch" placeholder="Cari riwayat..." />
+      </div>
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL: QUEUE ===== -->
+<div class="modal-backdrop" id="queueModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Antrean Unduhan</h3>
+      <button class="modal-close" data-close="queueModal">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="queueList"></div>
+  </div>
+</div>
+
+<!-- ===== MODAL: SETTINGS ===== -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Pengaturan</h3>
+      <button class="modal-close" data-close="settingsModal">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="settings-row">
+        <div class="settings-info">
+          <strong>Tema gelap</strong>
+          <small>Nyaman di mata, hemat baterai</small>
+        </div>
+        <div class="toggle on" id="toggleTheme"></div>
+      </div>
+      <div class="settings-row">
+        <div class="settings-info">
+          <strong>Kurangi animasi</strong>
+          <small>Untuk perangkat lambat / aksesibilitas</small>
+        </div>
+        <div class="toggle" id="toggleReduced"></div>
+      </div>
+      <div class="settings-row">
+        <div class="settings-info">
+          <strong>Hapus riwayat</strong>
+          <small>Bersihkan semua riwayat lokal</small>
+        </div>
+        <button class="btn-secondary" id="clearHistoryBtn" style="padding:8px 14px;font-size:12px">Hapus</button>
+      </div>
+      <div class="settings-row">
+        <div class="settings-info">
+          <strong>Hapus antrean</strong>
+          <small>Bersihkan semua item antrean</small>
+        </div>
+        <button class="btn-secondary" id="clearQueueBtn" style="padding:8px 14px;font-size:12px">Hapus</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL: SEMUA PLATFORM ===== -->
+<div class="modal-backdrop" id="allPlatformsModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Semua Platform</h3>
+      <button class="modal-close" data-close="allPlatformsModal">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="platform-grid" id="allPlatformsGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL: BULK LINKS ===== -->
+<div class="modal-backdrop" id="bulkModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Banyak Tautan</h3>
+      <button class="modal-close" data-close="bulkModal">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <textarea class="bulk-textarea" id="bulkTextarea" placeholder="Tempel satu tautan per baris (maks 8)"></textarea>
+      <div class="bulk-note">Satu tautan per baris. Maksimal 8 tautan.</div>
+      <button class="btn-primary" id="bulkSubmit" style="width:100%;margin-top:12px">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+        <span class="btn-text">Proses Semua</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL: TOOL PREVIEW ===== -->
+<div class="modal-backdrop" id="toolModal">
+  <div class="modal" style="max-width:720px">
+    <div class="modal-head">
+      <h3 id="toolModalTitle">Tool</h3>
+      <button class="modal-close" data-close="toolModal">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="tool-iframe-wrap" id="toolIframeWrap"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   NDRATIK API CONFIG
+   ============================================================
+   Isi baseUrl dengan URL backend kamu, lalu ubah enabled: true.
+   Frontend akan otomatis fetch ke endpoint yang sesuai.
+
+   Kontrak response backend:
+   {
+     "ok": true,
+     "title": "Judul media",
+     "thumbnail": "https://...",
+     "duration": 30,
+     "platform": "tiktok",
+     "formats": [
+       { "label": "HD 1080p", "type": "video/mp4", "url": "https://...", "size": 12345678 },
+       { "label": "Audio MP3", "type": "audio/mpeg", "url": "https://...", "size": 2345678 }
+     ]
+   }
+
+   Error response:
+   { "ok": false, "error": "Pesan error" }
+   ============================================================ */
+const NDRATIK_API = {
+  baseUrl: window.location.origin,
+  enabled: true,
+  endpoints: {
+    aio:       "/download/aio",
+    tiktok:    "/download/tiktok",
+    instagram: "/download/instagram",
+    youtube:   "/download/youtube",
+    generic:   "/download/aio"
+  },
+  headers: {},
+  timeout: 60000
+};
+
+/* ============ PLATFORM DATABASE ============ */
+const PLATFORMS = [
+  { id:'tiktok', name:'TikTok', desc:'Video HD, audio, dan foto', types:['video','foto','audio'], icon:'tiktok' },
+  { id:'instagram', name:'Instagram', desc:'Reels, foto, karusel', types:['video','foto'], icon:'instagram' },
+  { id:'youtube', name:'YouTube', desc:'Video MP4 dan audio', types:['video','audio'], icon:'youtube' },
+  { id:'facebook', name:'Facebook', desc:'Video publik dan Reels', types:['video'], icon:'facebook' },
+  { id:'spotify', name:'Spotify', desc:'Lagu dan sampul album', types:['audio','foto'], icon:'spotify' },
+  { id:'x', name:'X (Twitter)', desc:'Video dan gambar', types:['video','foto'], icon:'x' },
+  { id:'pinterest', name:'Pinterest', desc:'Foto dan video Pin', types:['foto','video'], icon:'pinterest' },
+  { id:'threads', name:'Threads', desc:'Video dan foto publik', types:['video','foto'], icon:'threads' },
+  { id:'reddit', name:'Reddit', desc:'Video dari postingan', types:['video'], icon:'reddit' },
+  { id:'soundcloud', name:'SoundCloud', desc:'Lagu publik MP3', types:['audio'], icon:'soundcloud' },
+  { id:'applemusic', name:'Apple Music', desc:'Lagu dan sampul', types:['audio','foto'], icon:'applemusic' },
+  { id:'bilibili', name:'Bilibili', desc:'Video publik', types:['video'], icon:'bilibili' },
+  { id:'douyin', name:'Douyin', desc:'Video, musik, galeri', types:['video','foto','audio'], icon:'douyin' },
+  { id:'rednote', name:'RedNote', desc:'Foto dan video', types:['foto','video'], icon:'rednote' },
+  { id:'bandcamp', name:'Bandcamp', desc:'Lagu dan sampul', types:['audio','foto'], icon:'bandcamp' },
+  { id:'pixiv', name:'Pixiv', desc:'Ilustrasi dan galeri', types:['foto','video'], icon:'pixiv' },
+  { id:'terabox', name:'TeraBox', desc:'Media tautan publik', types:['video','foto','audio'], icon:'terabox' },
+  { id:'capcut', name:'CapCut', desc:'Video pratinjau', types:['video','foto'], icon:'capcut' },
+  { id:'snackvideo', name:'SnackVideo', desc:'Video publik', types:['video','foto'], icon:'snackvideo' },
+  { id:'videy', name:'Videy', desc:'Video dari tautan', types:['video'], icon:'videy' },
+  { id:'uc', name:'UC Drive', desc:'Media berbagi publik', types:['foto','video','audio'], icon:'uc' },
+  { id:'shopee', name:'Shopee', desc:'Foto dan video produk', types:['foto','video'], icon:'shopee' },
+  { id:'lazada', name:'Lazada', desc:'Foto dan video produk', types:['foto','video'], icon:'lazada' },
+  { id:'tokopedia', name:'Tokopedia', desc:'Foto dan video produk', types:['foto','video'], icon:'tokopedia' },
+  { id:'linkedin', name:'LinkedIn', desc:'Media postingan publik', types:['video','foto'], icon:'linkedin' },
+  { id:'pixeldrain', name:'Pixeldrain', desc:'Video, foto, audio', types:['video','foto','audio'], icon:'pixeldrain' }
+];
+
+/* ============ FAQ DATA ============ */
+const FAQS = [
+  { q:'Apakah NDRATIK gratis?', a:'Ya, NDRATIK gratis digunakan tanpa perlu akun. Tidak ada biaya tersembunyi.' },
+  { q:'Platform apa saja yang didukung?', a:'NDRATIK mendukung 26+ platform termasuk TikTok, Instagram, YouTube, Facebook, Spotify, X, dan masih banyak lagi.' },
+  { q:'Apakah aman digunakan?', a:'Ya. NDRATIK tidak menyimpan data pribadi. Semua riwayat disimpan lokal di browser kamu.' },
+  { q:'Kenapa unduhan gagal?', a:'Kemungkinan konten bersifat privat, dihapus, atau platform memblokir akses. Coba tautan lain atau hubungi admin.' },
+  { q:'Apakah bisa unduh banyak sekaligus?', a:'Bisa. Gunakan tombol "Banyak tautan" untuk memproses hingga 8 tautan sekaligus.' },
+  { q:'Apakah ada aplikasi Android?', a:'NDRATIK adalah PWA — kamu bisa install ke layar utama lewat menu browser "Add to Home Screen".' },
+  { q:'Bagaimana cara melaporkan bug?', a:'Hubungi kreator melalui TikTok @ryedz.id atau WhatsApp Channel yang tertera di footer.' },
+  { q:'Apakah NDRATIK menyimpan file di server?', a:'Tidak. File diproses langsung dari sumber dan dikirim ke perangkat kamu.' }
+];
+
+/* ============ TOOL LAB DATA ============ */
+const TOOLS = [
+  { id:'converter', name:'Media Converter', desc:'Konversi format video/audio antar ekstensi populer.', tag:'free', icon:'convert', category:'Converter', html:'data:text/html,<html><body style="font-family:sans-serif;padding:24px;background:%23121418;color:%23fff"><h2>Media Converter</h2><p>Tool placeholder — hubungkan ke backend untuk fungsi nyata.</p></body></html>' },
+  { id:'thumbnail', name:'Thumbnail Grabber', desc:'Ambil thumbnail dari URL video yang didukung.', tag:'free', icon:'image', category:'Utility', html:'data:text/html,<html><body style="font-family:sans-serif;padding:24px;background:%23121418;color:%23fff"><h2>Thumbnail Grabber</h2><p>Tool placeholder — hubungkan ke backend untuk fungsi nyata.</p></body></html>' },
+  { id:'compressor', name:'Media Compressor', desc:'Kompres video/foto untuk ukuran lebih kecil.', tag:'premium', icon:'zip', category:'Converter', html:'data:text/html,<html><body style="font-family:sans-serif;padding:24px;background:%23121418;color:%23fff"><h2>Media Compressor</h2><p>Tool premium — hubungkan ke backend untuk fungsi nyata.</p></body></html>' }
+];
+
+/* ============ STATE ============ */
+let currentPlatform = 'aio';
+let currentResult = null;
+let currentPlayground = 'video';
+let historyData = JSON.parse(localStorage.getItem('ndratik.history') || '[]');
+let queueData = JSON.parse(localStorage.getItem('ndratik.queue') || '[]');
+let prefs = JSON.parse(localStorage.getItem('ndratik.prefs') || '{}');
+let showAllPlatforms = false;
+
+/* ============ UTILS ============ */
+function $(sel) { return document.querySelector(sel); }
+function $$(sel) { return document.querySelectorAll(sel); }
+function saveHistory() { localStorage.setItem('ndratik.history', JSON.stringify(historyData)); }
+function saveQueue() { localStorage.setItem('ndratik.queue', JSON.stringify(queueData)); }
+function savePrefs() { localStorage.setItem('ndratik.prefs', JSON.stringify(prefs)); }
+
+function toast(msg, type='ok') {
+  const wrap = $('#toastWrap');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  const icon = type === 'ok'
+    ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+    : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>';
+  el.innerHTML = icon + '<span>' + msg + '</span>';
+  wrap.appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 300); }, 3500);
+}
+
+function detectPlatform(url) {
+  const u = url.toLowerCase();
+  if (/tiktok\.com|vm\.tiktok|vt\.tiktok/.test(u)) return 'tiktok';
+  if (/instagram\.com|instagr\.am/.test(u)) return 'instagram';
+  if (/youtube\.com|youtu\.be/.test(u)) return 'youtube';
+  if (/facebook\.com|fb\.watch|fb\.com/.test(u)) return 'facebook';
+  if (/spotify\.com|spoti\.fi/.test(u)) return 'spotify';
+  if (/twitter\.com|x\.com|t\.co/.test(u)) return 'x';
+  if (/pinterest\.com|pin\.it/.test(u)) return 'pinterest';
+  if (/threads\.net/.test(u)) return 'threads';
+  if (/reddit\.com|redd\.it/.test(u)) return 'reddit';
+  if (/soundcloud\.com/.test(u)) return 'soundcloud';
+  if (/music\.apple\.com/.test(u)) return 'applemusic';
+  if (/bilibili\.com|b23\.tv/.test(u)) return 'bilibili';
+  if (/douyin\.com/.test(u)) return 'douyin';
+  if (/xiaohongshu\.com|xhslink\.com/.test(u)) return 'rednote';
+  if (/bandcamp\.com/.test(u)) return 'bandcamp';
+  if (/pixiv\.net/.test(u)) return 'pixiv';
+  if (/terabox\.com|1024terabox/.test(u)) return 'terabox';
+  if (/capcut\.com/.test(u)) return 'capcut';
+  if (/snackvideo\.com/.test(u)) return 'snackvideo';
+  if (/videy\.co/.test(u)) return 'videy';
+  if (/uc\.drive|drive\.uc\.cn/.test(u)) return 'uc';
+  if (/shopee\.co|shopee\.com/.test(u)) return 'shopee';
+  if (/lazada\.co|lazada\.com/.test(u)) return 'lazada';
+  if (/tokopedia\.com/.test(u)) return 'tokopedia';
+  if (/linkedin\.com/.test(u)) return 'linkedin';
+  if (/pixeldrain\.com/.test(u)) return 'pixeldrain';
+  return null;
+}
+
+function platformIcon(id) {
+  const icons = {
+    tiktok: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.05 2h3.24c.34 3.08 2.04 4.89 5.01 5.09v3.53c-1.87-.03-3.46-.62-4.99-1.58v6.83a6.44 6.44 0 1 1-7.32-6.33v3.55a2.97 2.97 0 1 0 3.58 2.86V2Z"/></svg>',
+    instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
+    youtube: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x=".6" y="4" width="22.8" height="16" rx="5"/><path d="M10 8.2v7.6l6-3.8Z" fill="#fff"/></svg>',
+    facebook: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="11"/><path d="M14 23v-8.5h2.89l.45-3.3H14V9.15c0-.94.31-1.65 1.7-1.65h1.84V4.6c-.46-.08-1.47-.17-2.65-.17-2.77 0-4.64 1.69-4.64 4.74v2.03H7.21v3.3h3.04V23a12 12 0 0 0 3.75 0Z" fill="#fff"/></svg>',
+    spotify: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="11"/><g fill="none" stroke="#fff" stroke-linecap="round"><path d="M5 8.7C9 7.4 15 7.7 19 10" stroke-width="2.15"/><path d="M6 12c3.6-1.1 8.1-.8 11.8 1.3" stroke-width="1.8"/><path d="M6.9 15.3a13 13 0 0 1 9.8 1.1" stroke-width="1.52"/></g></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 2h6.14l5.18 7.17L19.5 2h2.19l-7.4 8.54L22.57 22h-6.13l-5.63-7.82L4.05 22h-2.2l8-9.18Zm3.14 1.7L17.3 20.32h2.2L7.32 3.7Z"/></svg>',
+    pinterest: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="11"/><path d="M8.1 22c1.1-1.4 1.68-3.43 2.16-5.25.7.85 1.8 1.35 3.03 1.35 3.63 0 6.11-3.21 6.11-7.46 0-3.71-3.12-6.44-7.03-6.44-5.13 0-7.75 3.69-7.75 6.94 0 1.94.75 3.88 2.46 4.54l.54-2.03A4.4 4.4 0 0 1 6.8 11c0-2.44 1.88-4.84 5.23-4.84 2.85 0 4.83 1.73 4.83 4.64 0 3.38-1.45 5.31-3.4 5.31-1.11 0-1.89-.91-1.57-2.1.41-1.45 1.08-3.02 1.08-4.03 0-.95-.5-1.72-1.56-1.72-1.23 0-2.18 1.3-2.18 2.94 0 1.02.36 1.76.36 1.76l-1.47 6.14c-.16.82-.15 1.9-.02 2.9Z" fill="#fff"/></svg>',
+    threads: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="11"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">@</text></svg>',
+    reddit: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="11"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">r/</text></svg>',
+    soundcloud: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="11"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">SC</text></svg>',
+    applemusic: '<svg viewBox="0 0 24 24" fill="currentColor"><rect width="22" height="22" x="1" y="1" rx="5.5"/><path d="M9 7.5 18 5v11a2.8 2.4-16 1 1-1.4-2V8.4l-6.2 1.5v8A2.8 2.4-16 1 1 9 15.5z" fill="#fff"/></svg>',
+    bilibili: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><rect x="2" y="6" width="20" height="15" rx="4"/><path d="M6 2l4 4m8-4-4 4m-6 6v3m8-3v3"/></svg>',
+    douyin: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.05 2h3.24c.34 3.08 2.04 4.89 5.01 5.09v3.53c-1.87-.03-3.46-.62-4.99-1.58v6.83a6.44 6.44 0 1 1-7.32-6.33v3.55a2.97 2.97 0 1 0 3.58 2.86V2Z"/></svg>',
+    rednote: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="1" y="1" width="22" height="22" rx="6"/><path d="M5 7.5h5q2 0 2 2 0-2 2-2h5v9h-5q-2 0-2 1-1-1-2-1H5Zm7 2V17" stroke="#fff" fill="none" stroke-width="1.6"/></svg>',
+    bandcamp: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M.4 18.5 7.2 5.5H24l-6.8 13Z"/></svg>',
+    pixiv: '<svg viewBox="0 0 24 24" fill="currentColor"><rect width="22" height="22" x="1" y="1" rx="6"/><path stroke="#fff" fill="none" stroke-width="2.1" d="M8 20V9m-2-1C14 2 21 8 17 14q-2 3-9 2"/></svg>',
+    terabox: '<svg viewBox="0 0 24 24" fill="currentColor"><g><path d="M3 3h11a7 7 0 010 14h-2v-5h2a2 2 0 000-4H3Z"/><rect x="3" y="10" width="7" height="12" rx="2"/></g></svg>',
+    capcut: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M2 5h17q2 0 2 2v10q0 2-2 2H3l19-16M2 3l20 18M3 6v12"/></svg>',
+    snackvideo: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="11"/><path d="M18 6A8.5 8.5 0 1 0 18 18" fill="none" stroke="#fff" stroke-width="3.1" stroke-linecap="round"/><path d="M10 7v10l8-5Z" fill="#fff"/></svg>',
+    videy: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="1" y="3" width="22" height="18" rx="5"/><path d="M9 7v10l8-5Z" fill="#fff"/></svg>',
+    uc: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 20a5.3 5.3 0 0 1-.9-10.5A7 7 0 0 1 18.9 9 5.6 5.6 0 0 1 18 20Z"/><path d="M9 10v3a3 3 0 0 0 6 0v-3" stroke="#fff" stroke-width="2.3" stroke-linecap="round" fill="none"/></svg>',
+    shopee: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 7h18l-1 13q0 2-2 2H6q-2 0-2-2Z"/><path d="M8 8V6a4 4 0 0 1 8 0v2" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M15 10.5c-6-3-8 2.4-3 3.5s3 7-3 4" stroke-linecap="round" fill="none" stroke="#fff" stroke-width="1.6"/></svg>',
+    lazada: '<svg viewBox="0 0 24 24" fill="currentColor"><g><path d="M1 6 6 3l6 3 6-3 5 3-11 7Z"/><path d="m1 6 11 6v10L1 16Z" opacity=".8"/><path d="m23 6-11 6v10l11-6Z" opacity=".6"/></g></svg>',
+    tokopedia: '<svg viewBox="0 0 24 24" fill="currentColor"><g><path d="M3 6h18l1 15H2Z"/><path d="M8 7V6a4 4 0 0 1 8 0v1" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.2" cy="13" r="4" fill="#fff"/><circle cx="8.2" cy="13" r="2.2" fill="#000"/><circle cx="15.8" cy="13" r="4" fill="#fff"/><circle cx="15.8" cy="13" r="2.2" fill="#000"/></g></svg>',
+    linkedin: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="1" y="1" width="22" height="22" rx="4"/><circle cx="6.5" cy="7" r="1.9" fill="#fff"/><path fill="#fff" d="M5 10h3v9H5zm5 0h3v1.3c.8-1.1 1.7-1.6 3.2-1.6 2.4 0 3.3 1.5 3.3 4V19h-3v-5c0-2.4-3.4-2.5-3.4.1V19h-3z"/></svg>',
+    pixeldrain: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="11"/><path d="M12 4.5c3 3.6 5 6.1 5 8.6a5 5 0 0 1-10 0c0-2.5 2-5 5-8.6Z" fill="#fff"/></svg>'
+  };
+  return icons[id] || icons.tiktok;
+}
+
+/* ============ THEME ============ */
+function applyTheme(mode) {
+  document.documentElement.dataset.mode = mode;
+  localStorage.setItem('ndratik.theme', mode);
+  const icon = $('#themeIcon');
+  if (mode === 'dark') {
+    icon.innerHTML = '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>';
+    $('#toggleTheme').classList.add('on');
+  } else {
+    icon.innerHTML = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>';
+    $('#toggleTheme').classList.remove('on');
+  }
+}
+
+/* ============ RENDER PLATFORMS ============ */
+function renderPlatforms() {
+  const grid = $('#platformGrid');
+  const list = showAllPlatforms ? PLATFORMS : PLATFORMS.slice(0, 9);
+  grid.innerHTML = list.map(p => `
+    <div class="platform-card" data-platform="${p.id}">
+      <div class="platform-badge">${platformIcon(p.icon)}</div>
+      <div class="platform-info">
+        <div class="platform-name">${p.name}</div>
+        <div class="platform-desc">${p.desc}</div>
+      </div>
+      <div class="platform-types">
+        ${p.types.map(t => {
+          const icons = {
+            video: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>',
+            foto: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>',
+            audio: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>'
+          };
+          return `<span title="${t}">${icons[t]}</span>`;
+        }).join('')}
+      </div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('.platform-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const pid = card.dataset.platform;
+      currentPlatform = pid;
+      $$('.ptab').forEach(t => {
+        t.classList.toggle('active', t.dataset.platform === pid);
+      });
+      $('#urlInput').focus();
+      document.getElementById('unduh').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  });
+}
+
+function renderAllPlatformsModal() {
+  const grid = $('#allPlatformsGrid');
+  grid.innerHTML = PLATFORMS.map(p => `
+    <div class="platform-card" data-platform="${p.id}">
+      <div class="platform-badge">${platformIcon(p.icon)}</div>
+      <div class="platform-info">
+        <div class="platform-name">${p.name}</div>
+        <div class="platform-desc">${p.desc}</div>
+      </div>
+      <div class="platform-types">
+        ${p.types.map(t => `<span title="${t}"></span>`).join('')}
+      </div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('.platform-card').forEach(card => {
+    card.addEventListener('click', () => {
+      currentPlatform = card.dataset.platform;
+      $$('.ptab').forEach(t => {
+        t.classList.toggle('active', t.dataset.platform === currentPlatform);
+      });
+      closeModal('allPlatformsModal');
+      $('#urlInput').focus();
+    });
+  });
+}
+
+/* ============ RENDER FAQ ============ */
+function renderFAQ() {
+  const list = $('#faqList');
+  list.innerHTML = FAQS.map((f, i) => `
+    <div class="faq-item" data-faq="${i}">
+      <button class="faq-q">
+        <span>${f.q}</span>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="faq-a"><div class="faq-a-inner">${f.a}</div></div>
+    </div>
+  `).join('');
+  list.querySelectorAll('.faq-item').forEach(item => {
+    const q = item.querySelector('.faq-q');
+    const a = item.querySelector('.faq-a');
+    q.addEventListener('click', () => {
+      const isOpen = item.classList.contains('open');
+      list.querySelectorAll('.faq-item').forEach(x => {
+        x.classList.remove('open');
+        x.querySelector('.faq-a').style.maxHeight = '0';
+      });
+      if (!isOpen) {
+        item.classList.add('open');
+        a.style.maxHeight = a.scrollHeight + 'px';
+      }
+    });
+  });
+}
+
+/* ============ RENDER TOOLS ============ */
+async function renderTools() {
+  const grid = $('#toolGrid');
+  const icons = {
+    convert: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg>',
+    image: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>',
+    zip: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>'
+  };
+
+  try {
+    const res = await fetch('https://ndraapp-71d53-default-rtdb.firebaseio.com/tools.json');
+    const data = await res.json();
+    const tools = data ? Object.values(data).sort((a, b) => b.ts - a.ts) : [];
+
+    if (!tools.length) {
+      // Fallback: 3 tool statis dari TOOLS array
+      grid.innerHTML = TOOLS.map(t => `
+        <div class="tool-card" data-tool="${t.id}">
+          <div class="tool-head">
+            <div class="tool-icon">${icons[t.icon] || icons.convert}</div>
+            <span class="tool-tag ${t.tag}">${t.tag === 'free' ? 'Gratis' : 'Premium'}</span>
+          </div>
+          <h3>${t.name}</h3>
+          <p>${t.desc}</p>
+          <div class="tool-meta">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+            ${t.category}
+          </div>
+        </div>
+      `).join('');
+      grid.querySelectorAll('.tool-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const tool = TOOLS.find(t => t.id === card.dataset.tool);
+          if (!tool) return;
+          $('#toolModalTitle').textContent = tool.name;
+          $('#toolIframeWrap').innerHTML = `<iframe sandbox="allow-scripts allow-same-origin" src="${tool.html}" title="${tool.name}"></iframe>`;
+          openModal('toolModal');
+        });
+      });
+      return;
+    }
+
+    // Render tools dari Firebase
+    grid.innerHTML = tools.map(t => `
+      <div class="tool-card" data-url="${t.url}">
+        <div class="tool-head">
+          <div class="tool-icon">${icons.convert}</div>
+          <span class="tool-tag free">Gratis</span>
+        </div>
+        <h3>${t.id}</h3>
+        <p>Tool dari admin NDRATIK</p>
+        <div class="tool-meta">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+          Firebase
+        </div>
+      </div>
+    `).join('');
+    grid.querySelectorAll('.tool-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const url = card.dataset.url;
+        $('#toolModalTitle').textContent = card.querySelector('h3').textContent;
+        $('#toolIframeWrap').innerHTML = `<iframe sandbox="allow-scripts allow-same-origin" src="${url}" title="Tool"></iframe>`;
+        openModal('toolModal');
+      });
+    });
+  } catch (e) {
+    console.warn('Firebase fetch gagal, fallback ke tools statis:', e);
+    grid.innerHTML = TOOLS.map(t => `
+      <div class="tool-card" data-tool="${t.id}">
+        <div class="tool-head">
+          <div class="tool-icon">${icons[t.icon] || icons.convert}</div>
+          <span class="tool-tag ${t.tag}">${t.tag === 'free' ? 'Gratis' : 'Premium'}</span>
+        </div>
+        <h3>${t.name}</h3>
+        <p>${t.desc}</p>
+        <div class="tool-meta">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+          ${t.category}
+        </div>
+      </div>
+    `).join('');
+    grid.querySelectorAll('.tool-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const tool = TOOLS.find(t => t.id === card.dataset.tool);
+        if (!tool) return;
+        $('#toolModalTitle').textContent = tool.name;
+        $('#toolIframeWrap').innerHTML = `<iframe sandbox="allow-scripts allow-same-origin" src="${tool.html}" title="${tool.name}"></iframe>`;
+        openModal('toolModal');
+      });
+    });
+  }
+}
+/* ============ RENDER STRIP ============ */
+function renderStrip() {
+  const track = $('#stripTrack');
+  const items = [...PLATFORMS.slice(0, 12), ...PLATFORMS.slice(0, 12)];
+  track.innerHTML = items.map(p => `
+    <div class="strip-item">
+      ${platformIcon(p.icon)}
+      <span>${p.name}</span>
+    </div>
+  `).join('');
+}
+
+/* ============ MODAL HELPERS ============ */
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.querySelectorAll('.modal-backdrop').forEach(m => {
+  m.addEventListener('click', e => {
+    if (e.target === m) {
+      m.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+  });
+});
+document.querySelectorAll('[data-close]').forEach(b => {
+  b.addEventListener('click', () => closeModal(b.dataset.close));
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-backdrop.open').forEach(m => {
+      m.classList.remove('open');
+      document.body.style.overflow = '';
+    });
+  }
+});
+
+/* ============ PLATFORM TABS ============ */
+document.querySelectorAll('.ptab[data-platform]').forEach(tab => {
+  tab.addEventListener('click', () => {
+    currentPlatform = tab.dataset.platform;
+    $$('.ptab').forEach(t => {
+      t.classList.toggle('active', t === tab);
+      t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+    });
+  });
+});
+
+/* ============ INPUT DETECTION ============ */
+const urlInput = $('#urlInput');
+const inputRow = $('#inputRow');
+const feedback = $('#feedback');
+const feedbackText = $('#feedbackText');
+
+urlInput.addEventListener('focus', () => inputRow.classList.add('focused'));
+urlInput.addEventListener('blur', () => inputRow.classList.remove('focused'));
+
+urlInput.addEventListener('input', () => {
+  const url = urlInput.value.trim();
+  if (!url) {
+    inputRow.classList.remove('detected');
+    feedback.className = 'feedback';
+    feedbackText.textContent = 'Deteksi platform otomatis — tempel tautan apa saja';
+    return;
+  }
+  const detected = detectPlatform(url);
+  if (detected) {
+    inputRow.classList.add('detected');
+    feedback.className = 'feedback ok';
+    const p = PLATFORMS.find(x => x.id === detected);
+    feedbackText.textContent = 'Platform terdeteksi: ' + (p ? p.name : detected);
+    if (currentPlatform === 'aio') {
+      $$('.ptab').forEach(t => {
+        t.classList.toggle('active', t.dataset.platform === detected);
+      });
+      currentPlatform = detected;
+    }
+  } else {
+    inputRow.classList.remove('detected');
+    feedback.className = 'feedback';
+    feedbackText.textContent = 'Platform tidak dikenali — tetap bisa coba via AIO';
+  }
+});
+
+/* ============ PASTE ============ */
+$('#pasteBtn').addEventListener('click', async () => {
+  try {
+    const text = await navigator.clipboard.readText();
+    if (text) {
+      urlInput.value = text;
+      urlInput.dispatchEvent(new Event('input'));
+      toast('Tautan ditempel');
+    } else {
+      toast('Clipboard kosong', 'err');
+    }
+  } catch {
+    toast('Akses clipboard ditolak. Tempel manual.', 'err');
+  }
+});
+
+/* ============ SUBMIT — REAL API FETCH ============ */
+$('#submitBtn').addEventListener('click', handleSubmit);
+urlInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); handleSubmit(); }
+});
+
+async function handleSubmit() {
+  const url = urlInput.value.trim();
+  if (!url) {
+    toast('Tempel tautan dulu', 'err');
+    urlInput.focus();
+    return;
+  }
+  if (!/^https?:\/\//i.test(url)) {
+    toast('Tautan harus dimulai http:// atau https://', 'err');
+    return;
+  }
+  if (!NDRATIK_API.enabled || !NDRATIK_API.baseUrl) {
+    toast('API belum dikonfigurasi. Isi NDRATIK_API di index.html', 'err');
+    showConfigHelp();
+    return;
+  }
+
+  const btn = $('#submitBtn');
+  btn.classList.add('loading');
+  btn.disabled = true;
+
+  const platform = currentPlatform === 'aio' ? (detectPlatform(url) || 'generic') : currentPlatform;
+  const endpoint = NDRATIK_API.endpoints[platform] || NDRATIK_API.endpoints.generic;
+  const fullUrl = NDRATIK_API.baseUrl.replace(/\/$/, '') + endpoint;
+
+  try {
+    const controller = new AbortController();
+    const tid = setTimeout(() => controller.abort(), NDRATIK_API.timeout);
+    const res = await fetch(fullUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...NDRATIK_API.headers },
+      body: JSON.stringify({ url }),
+      signal: controller.signal
+    });
+    clearTimeout(tid);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Gagal memproses tautan');
+    currentResult = { ...data, platform };
+    showResult(data);
+    addToHistory(url, platform);
+    toast('Berhasil! Pilih format');
+  } catch (err) {
+    console.error(err);
+    toast('Gagal: ' + (err.message || 'Tidak bisa menghubungi API'), 'err');
+  } finally {
+    btn.classList.remove('loading');
+    btn.disabled = false;
+  }
+}
+
+function showConfigHelp() {
+  toast('Buka index.html → cari "NDRATIK_API" → isi baseUrl + enabled:true', 'err');
+}
+
+/* ============ SHOW RESULT ============ */
+function showResult(data) {
+  const panel = $('#resultPanel');
+  panel.classList.add('show');
+  const thumb = $('#resultThumb');
+  thumb.src = data.thumbnail || 'https://picsum.photos/seed/ndratikplaceholder/240/240';
+  thumb.classList.remove('revealed');
+  setTimeout(() => thumb.classList.add('revealed'), 50);
+  $('#resultTitle').textContent = data.title || 'Tanpa judul';
+  const meta = [];
+  if (data.platform) meta.push(`<span class="platform-tag">${data.platform}</span>`);
+  if (data.duration) meta.push(`<span>${data.duration} detik</span>`);
+  if (data.formats) meta.push(`<span>${data.formats.length} format</span>`);
+  $('#resultMeta').innerHTML = meta.join('');
+  const list = $('#formatList');
+  const formats = data.formats || [];
+  if (!formats.length) {
+    list.innerHTML = '<div class="empty-state"><p>Tidak ada format tersedia</p></div>';
+  } else {
+    list.innerHTML = formats.map((f, i) => `
+      <div class="format-item" data-format="${i}">
+        <div class="format-icon">
+          ${f.type && f.type.startsWith('audio')
+            ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'
+            : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>'}
+        </div>
+        <div class="format-info">
+          <div class="format-label">${f.label || 'Format ' + (i+1)}</div>
+          <div class="format-size">${f.size ? formatSize(f.size) : '—'} · ${f.type || 'file'}</div>
+        </div>
+        <button class="format-save" data-url="${f.url}" data-label="${f.label || 'file'}">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+          Simpan
+        </button>
+      </div>
+    `).join('');
+    list.querySelectorAll('.format-save').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const url = btn.dataset.url;
+        const label = btn.dataset.label;
+        triggerDownload(url, label);
+      });
+    });
+  }
+  $('#resultPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function formatSize(bytes) {
+  if (!bytes) return '—';
+  const units = ['B','KB','MB','GB'];
+  let i = 0;
+  while (bytes >= 1024 && i < units.length - 1) { bytes /= 1024; i++; }
+  return bytes.toFixed(1) + ' ' + units[i];
+}
+
+function triggerDownload(url, label) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = label || 'file';
+  a.target = '_blank';
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  addToQueue(url, label);
+  toast('Mengunduh ' + (label || 'file'));
+}
+
+/* ============ HISTORY ============ */
+function addToHistory(url, platform) {
+  const existing = historyData.find(h => h.url === url);
+  if (existing) {
+    existing.ts = Date.now();
+  } else {
+    historyData.unshift({ url, platform, ts: Date.now(), fav: false });
+    if (historyData.length > 100) historyData = historyData.slice(0, 100);
+  }
+  saveHistory();
+  renderHistory();
+}
+
+function renderHistory(search='') {
+  const list = $('#historyList');
+  const q = search.toLowerCase();
+  const filtered = historyData.filter(h => h.url.toLowerCase().includes(q));
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty-state"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg><p>Belum ada riwayat</p></div>';
+    return;
+  }
+  list.innerHTML = filtered.map((h, i) => {
+    const p = PLATFORMS.find(x => x.id === h.platform);
+    return `
+      <div class="history-item" data-idx="${historyData.indexOf(h)}">
+        <div class="history-platform">${platformIcon(p ? p.icon : 'tiktok')}</div>
+        <div class="history-info">
+          <div class="history-url">${h.url}</div>
+          <div class="history-time">${p ? p.name : h.platform} · ${timeAgo(h.ts)}</div>
+        </div>
+        <button class="history-fav ${h.fav ? 'active' : ''}" data-act="fav">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${h.fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12.5A5.5 5.5 0 0 1 12.5 18l-4.5-4.5a5.5 5.5 0 1 1 7.78-7.78l.22.22.22-.22a5.5 5.5 0 1 1 7.78 7.78L20 12.5Z"/></svg>
+        </button>
+        <button class="history-del" data-act="del">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+      </div>
+    `;
+  }).join('');
+  list.querySelectorAll('.history-item').forEach(item => {
+    const idx = parseInt(item.dataset.idx);
+    item.querySelector('[data-act="fav"]').addEventListener('click', e => {
+      e.stopPropagation();
+      historyData[idx].fav = !historyData[idx].fav;
+      saveHistory();
+      renderHistory($('#historySearch').value);
+    });
+    item.querySelector('[data-act="del"]').addEventListener('click', e => {
+      e.stopPropagation();
+      historyData.splice(idx, 1);
+      saveHistory();
+      renderHistory($('#historySearch').value);
+      toast('Riwayat dihapus');
+    });
+    item.addEventListener('click', () => {
+      urlInput.value = historyData[idx].url;
+      urlInput.dispatchEvent(new Event('input'));
+      closeModal('historyModal');
+      $('#unduh').scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+}
+
+function timeAgo(ts) {
+  const diff = Date.now() - ts;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'baru saja';
+  if (mins < 60) return mins + ' menit lalu';
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return hrs + ' jam lalu';
+  const days = Math.floor(hrs / 24);
+  return days + ' hari lalu';
+}
+
+/* ============ QUEUE ============ */
+function addToQueue(url, label) {
+  const item = {
+    id: Date.now() + Math.random().toString(36).slice(2, 6),
+    url,
+    label: label || 'file',
+    status: 'downloading',
+    progress: 0,
+    ts: Date.now()
+  };
+  queueData.unshift(item);
+  saveQueue();
+  renderQueue();
+  updateQueueBadge();
+  simulateProgress(item.id);
+}
+
+function simulateProgress(id) {
+  const item = queueData.find(q => q.id === id);
+  if (!item) return;
+  let p = 0;
+  const iv = setInterval(() => {
+    p += Math.random() * 25;
+    if (p >= 100) {
+      p = 100;
+      item.progress = 100;
+      item.status = 'done';
+      clearInterval(iv);
+    } else {
+      item.progress = Math.floor(p);
+    }
+    saveQueue();
+    renderQueue();
+    updateQueueBadge();
+  }, 400);
+}
+
+function renderQueue() {
+  const list = $('#queueList');
+  if (!queueData.length) {
+    list.innerHTML = '<div class="empty-state"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg><p>Antrean kosong</p></div>';
+    return;
+  }
+  list.innerHTML = queueData.map(q => `
+    <div class="queue-item" data-id="${q.id}">
+      <div class="queue-head">
+        <div class="queue-title">${q.label}</div>
+        <span class="queue-status ${q.status}">${q.status}</span>
+      </div>
+      <div class="queue-progress">
+        <div class="queue-progress-fill" style="width:${q.progress}%"></div>
+      </div>
+      <div class="queue-actions">
+        ${q.status === 'downloading' ? `<button data-act="cancel">Batalkan</button>` : ''}
+        ${q.status === 'failed' ? `<button data-act="retry">Coba lagi</button>` : ''}
+        <button data-act="open">Buka tautan</button>
+        <button data-act="remove">Hapus</button>
+      </div>
+    </div>
+  `).join('');
+  list.querySelectorAll('.queue-item').forEach(item => {
+    const id = item.dataset.id;
+    const q = queueData.find(x => x.id === id);
+    item.querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => {
+        const act = b.dataset.act;
+        if (act === 'cancel') { q.status = 'failed'; saveQueue(); renderQueue(); updateQueueBadge(); }
+        else if (act === 'retry') { q.status = 'downloading'; q.progress = 0; saveQueue(); renderQueue(); simulateProgress(q.id); }
+        else if (act === 'open') { window.open(q.url, '_blank'); }
+        else if (act === 'remove') {
+          queueData.splice(queueData.findIndex(x => x.id === id), 1);
+          saveQueue(); renderQueue(); updateQueueBadge();
+        }
+      });
+    });
+  });
+}
+
+function updateQueueBadge() {
+  const active = queueData.filter(q => q.status === 'downloading').length;
+  const badge = $('#queueBadge');
+  if (active > 0) {
+    badge.style.display = 'grid';
+    badge.textContent = active;
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+/* ============ PLAYGROUND ============ */
+const PLAYGROUND = {
+  video: {
+    url: 'https://samplelib.com/lib/preview/mp4/sample-5s.mp4',
+    poster: 'https://picsum.photos/seed/ndratikvideo/960/540',
+    title: 'Layar Biru',
+    meta: 'MP4 · 960×540 · 5 detik'
+  },
+  foto: {
+    url: 'https://picsum.photos/seed/ndratikfoto/960/540',
+    title: 'Pemandangan',
+    meta: 'JPG · 960×540'
+  },
+  audio: {
+    url: 'https://samplelib.com/lib/preview/mp3/sample-3s.mp3',
+    title: 'Musik Contoh',
+    meta: 'MP3 · 3 detik'
+  }
+};
+
+function renderPlayground() {
+  const media = $('#pgMedia');
+  const p = PLAYGROUND[currentPlayground];
+  if (currentPlayground === 'video') {
+    media.innerHTML = `<video src="${p.url}" poster="${p.poster}" controls playsinline preload="none"></video>`;
+  } else if (currentPlayground === 'foto') {
+    media.innerHTML = `<img src="${p.url}" alt="${p.title}" />`;
+  } else {
+    media.innerHTML = `<audio src="${p.url}" controls preload="none" style="width:100%;padding:20px"></audio>`;
+  }
+  $('#pgTitle').textContent = p.title;
+  $('#pgMeta').textContent = p.meta;
+}
+
+document.querySelectorAll('.pg-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    currentPlayground = tab.dataset.pg;
+    $$('.pg-tab').forEach(t => t.classList.toggle('active', t === tab));
+    renderPlayground();
+  });
+});
+
+$('#pgSave').addEventListener('click', () => {
+  const p = PLAYGROUND[currentPlayground];
+  triggerDownload(p.url, p.title + '.' + (currentPlayground === 'foto' ? 'jpg' : currentPlayground === 'video' ? 'mp4' : 'mp3'));
+});
+
+/* ============ BULK LINKS ============ */
+$('#bulkBtn').addEventListener('click', () => {
+  $('#bulkTextarea').value = '';
+  openModal('bulkModal');
+});
+
+$('#bulkSubmit').addEventListener('click', async () => {
+  const lines = $('#bulkTextarea').value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (!lines.length) { toast('Tempel minimal 1 tautan', 'err'); return; }
+  if (lines.length > 8) { toast('Maksimal 8 tautan', 'err'); return; }
+  if (!NDRATIK_API.enabled || !NDRATIK_API.baseUrl) {
+    toast('API belum dikonfigurasi', 'err');
+    return;
+  }
+  closeModal('bulkModal');
+  toast('Memproses ' + lines.length + ' tautan...');
+  for (const url of lines) {
+    urlInput.value = url;
+    urlInput.dispatchEvent(new Event('input'));
+    await new Promise(r => setTimeout(r, 500));
+    await handleSubmit();
+    await new Promise(r => setTimeout(r, 800));
+  }
+});
+
+/* ============ RESULT ACTIONS ============ */
+$('#resultClose').addEventListener('click', () => $('#resultPanel').classList.remove('show'));
+$('#resultRetry').addEventListener('click', () => handleSubmit());
+
+/* ============ SETTINGS ============ */
+$('#settingsBtn').addEventListener('click', () => openModal('settingsModal'));
+$('#historyBtn').addEventListener('click', () => { renderHistory(); openModal('historyModal'); });
+$('#queueBtn').addEventListener('click', () => { renderQueue(); openModal('queueModal'); });
+$('#mobileHistory').addEventListener('click', e => { e.preventDefault(); closeMobileMenu(); renderHistory(); openModal('historyModal'); });
+$('#mobileQueue').addEventListener('click', e => { e.preventDefault(); closeMobileMenu(); renderQueue(); openModal('queueModal'); });
+$('#mobileSettings').addEventListener('click', e => { e.preventDefault(); closeMobileMenu(); openModal('settingsModal'); });
+$('#footerSettings').addEventListener('click', e => { e.preventDefault(); openModal('settingsModal'); });
+
+$('#toggleTheme').addEventListener('click', () => {
+  const cur = document.documentElement.dataset.mode;
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+  toast('Tema diubah ke ' + (cur === 'dark' ? 'terang' : 'gelap'));
+});
+
+$('#toggleReduced').addEventListener('click', () => {
+  prefs.reducedMotion = !prefs.reducedMotion;
+  document.documentElement.dataset.reduced = String(!!prefs.reducedMotion);
+  $('#toggleReduced').classList.toggle('on', !!prefs.reducedMotion);
+  savePrefs();
+  toast('Animasi ' + (prefs.reducedMotion ? 'dikurangi' : 'diaktifkan'));
+});
+
+$('#clearHistoryBtn').addEventListener('click', () => {
+  if (!confirm('Hapus semua riwayat?')) return;
+  historyData = [];
+  saveHistory();
+  renderHistory();
+  toast('Riwayat dihapus');
+});
+
+$('#clearQueueBtn').addEventListener('click', () => {
+  if (!confirm('Hapus semua antrean?')) return;
+  queueData = [];
+  saveQueue();
+  renderQueue();
+  updateQueueBadge();
+  toast('Antrean dihapus');
+});
+
+/* ============ THEME BUTTON ============ */
+$('#themeBtn').addEventListener('click', () => {
+  const cur = document.documentElement.dataset.mode;
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+});
+
+/* ============ MOBILE MENU ============ */
+const menuBtn = $('#menuBtn');
+const mobileMenu = $('#mobileMenu');
+menuBtn.addEventListener('click', () => {
+  const open = mobileMenu.classList.toggle('open');
+  menuBtn.setAttribute('aria-expanded', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+});
+function closeMobileMenu() {
+  mobileMenu.classList.remove('open');
+  menuBtn.setAttribute('aria-expanded', 'false');
+  document.body.style.overflow = '';
+}
+mobileMenu.querySelectorAll('a').forEach(a => {
+  if (!a.id) a.addEventListener('click', closeMobileMenu);
+});
+
+/* ============ MORE PLATFORMS ============ */
+$('#morePlatformsBtn').addEventListener('click', () => {
+  renderAllPlatformsModal();
+  openModal('allPlatformsModal');
+});
+
+/* ============ PLATFORM SEARCH & FILTER ============ */
+$('#platformSearch').addEventListener('input', e => {
+  const q = e.target.value.toLowerCase();
+  $$('.platform-card').forEach(c => {
+    const name = c.querySelector('.platform-name').textContent.toLowerCase();
+    const desc = c.querySelector('.platform-desc').textContent.toLowerCase();
+    c.style.display = (name.includes(q) || desc.includes(q)) ? '' : 'none';
+  });
+});
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const f = btn.dataset.filter;
+    $$('.platform-card').forEach(c => {
+      const pid = c.dataset.platform;
+      const p = PLATFORMS.find(x => x.id === pid);
+      if (!p) return;
+      c.style.display = (f === 'all' || p.types.includes(f)) ? '' : 'none';
+    });
+  });
+});
+
+$('#expandPlatforms').addEventListener('click', () => {
+  showAllPlatforms = !showAllPlatforms;
+  renderPlatforms();
+  $('#expandPlatforms span').textContent = showAllPlatforms ? 'Tampilkan lebih sedikit' : 'Lihat semua platform';
+});
+
+/* ============ QUICK DOCK ============ */
+document.querySelectorAll('.dock-item').forEach(item => {
+  item.addEventListener('click', () => {
+    const act = item.dataset.dock;
+    document.querySelectorAll('.dock-item').forEach(i => i.classList.toggle('active', i === item));
+    if (act === 'home') window.scrollTo({ top: 0, behavior: 'smooth' });
+    else if (act === 'tools') document.getElementById('toollab').scrollIntoView({ behavior: 'smooth' });
+    else if (act === 'history') { renderHistory(); openModal('historyModal'); }
+    else if (act === 'settings') openModal('settingsModal');
+    $('#quickDock').classList.add('expanded');
+    setTimeout(() => $('#quickDock').classList.remove('expanded'), 300);
+  });
+});
+
+/* ============ SCROLL PROGRESS + NAVBAR SHRINK ============ */
+window.addEventListener('scroll', () => {
+  const st = window.scrollY;
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  const pct = h > 0 ? (st / h) * 100 : 0;
+  $('#scrollProgress').style.width = pct + '%';
+  $('#navbar').classList.toggle('shrunk', st > 80);
+  const sections = ['unduh','cara-pakai','platform','playground','toollab','faq'];
+  let active = 'unduh';
+  sections.forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.getBoundingClientRect().top < 200) active = id;
+  });
+  document.querySelectorAll('.nav-links a').forEach(a => {
+    a.classList.toggle('active', a.getAttribute('href') === '#' + active);
+  });
+});
+
+/* ============ INTERSECTION OBSERVER ============ */
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('shown');
+      observer.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+/* ============ TRACKING ============ */
+const DB_URL = 'https://ndraapp-71d53-default-rtdb.firebaseio.com';
+
+function getUserId() {
+  let uid = localStorage.getItem('ndratik.uid');
+  if (!uid) {
+    uid = 'u_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    localStorage.setItem('ndratik.uid', uid);
+  }
+  return uid;
+}
+
+async function trackUser() {
+  try {
+    const uid = getUserId();
+    await fetch(`${DB_URL}/stats/users/${uid}.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ firstSeen: Date.now(), lastSeen: Date.now() })
+    });
+    // Update lastSeen
+    await fetch(`${DB_URL}/stats/users/${uid}/lastSeen.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Date.now())
+    });
+  } catch (e) { console.warn('Track user fail:', e); }
+}
+
+async function trackDownload(platform) {
+  try {
+    // Increment total downloads
+    const res = await fetch(`${DB_URL}/stats/downloads.json`);
+    const cur = await res.json() || 0;
+    await fetch(`${DB_URL}/stats/downloads.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify((typeof cur === 'number' ? cur : 0) + 1)
+    });
+    // Log activity
+    const uid = getUserId();
+    await fetch(`${DB_URL}/stats/activity/${Date.now()}_${uid}.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: `Download ${platform} oleh ${uid.slice(0,8)}`, ts: Date.now() })
+    });
+  } catch (e) { console.warn('Track download fail:', e); }
+}
+
+async function trackToolUsage(toolId) {
+  try {
+    const res = await fetch(`${DB_URL}/stats/toolUsage/${toolId}.json`);
+    const cur = await res.json() || 0;
+    await fetch(`${DB_URL}/stats/toolUsage/${toolId}.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify((typeof cur === 'number' ? cur : 0) + 1)
+    });
+  } catch (e) { console.warn('Track tool fail:', e); }
+}
+
+async function loadConfig() {
+  try {
+    const res = await fetch(`${DB_URL}/config.json`);
+    const cfg = await res.json() || {};
+    // Banner
+    if (cfg.bannerText) showBanner(cfg.bannerText);
+    // Maintenance
+    if (cfg.maintenance) {
+      const btn = $('#submitBtn');
+      if (btn) { btn.disabled = true; btn.title = 'Maintenance'; }
+      toast('Sedang maintenance — tombol Unduh dinonaktifkan', 'err');
+    }
+  } catch (e) { console.warn('Load config fail:', e); }
+}
+
+function showBanner(text) {
+  const banner = document.createElement('div');
+  banner.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:150;background:linear-gradient(135deg,#E53945,#FF5A67);color:#fff;padding:10px 16px;text-align:center;font-size:13px;font-weight:600;box-shadow:0 4px 16px rgba(229,57,69,0.4)';
+  banner.textContent = text;
+  document.body.appendChild(banner);
+  document.body.style.paddingTop = '44px';
+}
+  
+/* ============ INIT ============ */
+async function init() {
+  applyTheme(document.documentElement.dataset.mode || 'dark');
+  if (prefs.reducedMotion) {
+    document.documentElement.dataset.reduced = 'true';
+    $('#toggleReduced').classList.add('on');
+  }
+  renderPlatforms();
+  renderFAQ();
+  await renderTools();
+  renderStrip();
+  renderPlayground();
+  renderHistory();
+  renderQueue();
+  updateQueueBadge();
+  document.querySelectorAll('[data-appear]').forEach(el => observer.observe(el));
+  const yt = document.querySelector('.ptab[data-platform="youtube"] svg rect');
+  if (yt) yt.setAttribute('fill', 'currentColor');
+  trackUser();
+  loadConfig();
+}
+
+init();
+</script>
+</body>
+</html>
