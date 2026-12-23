@@ -1,0 +1,5328 @@
+<!DOCTYPE html>
+<html lang="id" data-mode="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content, viewport-fit=cover" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src * data: blob:; media-src * data: blob:; connect-src 'self' https:; frame-src 'self' blob: data:;" />
+<title>NDRATIK — All-in-One Media Downloader</title>
+<meta name="description" content="Your media workspace. Simpan video, foto, dan audio dari 30+ platform. Gratis tanpa akun. Dibuat oleh Mahendra (@ryedz.id)." />
+<meta name="theme-color" content="#08090B" id="themeColorMeta" />
+<meta name="referrer" content="no-referrer" />
+<meta property="og:title" content="NDRATIK v6.1 — All-in-One Media Downloader" />
+<meta property="og:description" content="Your media workspace. Simpan video, foto, dan audio dari 30+ platform." />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="logo.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="manifest" href="manifest.json" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<script>
+try {
+  var r = document.documentElement;
+  var t = localStorage.getItem('ndratik.theme');
+  r.dataset.mode = t === 'light' ? 'light' : 'dark';
+  var p = JSON.parse(localStorage.getItem('ndratik.prefs') || '{}');
+  r.dataset.reduced = String(!!p.reducedMotion);
+  var m = document.getElementById('themeColorMeta');
+  if (m) m.content = r.dataset.mode === 'light' ? '#f7f7f9' : '#08090B';
+} catch (e) {}
+</script>
+<style>
+/* ============================================================
+   NDRATIK v6.1 — CSS Part 1
+   1. Tokens
+   2. Reset & Base
+   3. Keyframes
+   4. Scroll Progress
+   5. Navbar
+   6. Floating Action Menu (FAB) — R1-R5
+   ============================================================ */
+
+/* ---------- 1. TOKENS ---------- */
+:root {
+  --bg: #08090B;
+  --surface: #121418;
+  --surface-2: #1a1d22;
+  --surface-3: #22262e;
+  --glass: rgba(255,255,255,0.055);
+  --glass-2: rgba(255,255,255,0.08);
+  --glass-3: rgba(255,255,255,0.12);
+  --accent: #E53945;
+  --accent-2: #FF5A67;
+  --accent-3: #ff8a94;
+  --accent-glow: rgba(229,57,69,0.45);
+  --accent-soft: rgba(229,57,69,0.12);
+  --text: #F5F5F5;
+  --text-2: #d6d7dc;
+  --muted: #92949B;
+  --muted-2: #6b6e76;
+  --border: rgba(255,255,255,0.09);
+  --border-2: rgba(255,255,255,0.14);
+  --border-3: rgba(255,255,255,0.22);
+  --ok: #3ddc97;
+  --ok-soft: rgba(61,220,151,0.15);
+  --warn: #ffb84d;
+  --warn-soft: rgba(255,184,77,0.15);
+  --err: #ff5a67;
+  --err-soft: rgba(255,90,103,0.15);
+  --radius: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --shadow: 0 8px 32px rgba(0,0,0,0.4);
+  --shadow-lg: 0 24px 64px rgba(0,0,0,0.6);
+  --shadow-glow: 0 0 60px rgba(229,57,69,0.15);
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --fab-pink-1: #ff5cb8;
+  --fab-pink-2: #d926a0;
+  --fab-pink-glow: rgba(217,38,160,0.55);
+}
+html[data-mode="light"] {
+  --bg: #f7f7f9;
+  --surface: #ffffff;
+  --surface-2: #f0f1f4;
+  --surface-3: #e6e8ec;
+  --glass: rgba(0,0,0,0.035);
+  --glass-2: rgba(0,0,0,0.06);
+  --glass-3: rgba(0,0,0,0.1);
+  --text: #14161a;
+  --text-2: #2c2f36;
+  --muted: #6b6e76;
+  --muted-2: #8c9098;
+  --border: rgba(0,0,0,0.08);
+  --border-2: rgba(0,0,0,0.14);
+  --border-3: rgba(0,0,0,0.22);
+  --shadow: 0 8px 32px rgba(0,0,0,0.08);
+  --shadow-lg: 0 24px 64px rgba(0,0,0,0.14);
+}
+
+/* ---------- 2. RESET & BASE ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; padding: 0; }
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  scroll-padding-top: 96px;
+}
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  transition: background .3s var(--ease), color .3s var(--ease);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% -10%, rgba(229,57,69,0.12), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 100% 100%, rgba(229,57,69,0.06), transparent 60%);
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity .3s;
+}
+html[data-mode="light"] body::before {
+  background:
+    radial-gradient(ellipse 80% 60% at 50% -10%, rgba(229,57,69,0.06), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 100% 100%, rgba(229,57,69,0.03), transparent 60%);
+}
+.wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+  position: relative;
+  z-index: 1;
+}
+a { color: inherit; text-decoration: none; }
+button {
+  font: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+input, textarea, select { font: inherit; color: inherit; }
+img, video { max-width: 100%; display: block; }
+::selection { background: var(--accent); color: #fff; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+svg { flex-shrink: 0; }
+
+.skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 999;
+  background: var(--accent);
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: 0 0 8px 0;
+  font-weight: 600;
+}
+.skip:focus { left: 0; }
+
+/* ---------- 3. KEYFRAMES ---------- */
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes slideDown { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 0 0 var(--accent-glow); }
+  50% { box-shadow: 0 0 0 8px transparent; }
+}
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes spinSlow { to { transform: rotate(360deg); } }
+@keyframes spinReverse { to { transform: rotate(-360deg); } }
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes orbFloat {
+  0%, 100% { transform: translate(0,0) scale(1); }
+  50% { transform: translate(-30px, 40px) scale(1.1); }
+}
+@keyframes scrollStrip {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(20px) scale(0.9); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes toastOut {
+  to { opacity: 0; transform: translateY(20px) scale(0.9); }
+}
+@keyframes ripple {
+  to { transform: scale(3.5); opacity: 0; }
+}
+@keyframes fabBounce {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+/* ---------- 4. SCROLL PROGRESS ---------- */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  z-index: 1000;
+  transition: width .1s linear;
+  box-shadow: 0 0 12px var(--accent-glow);
+  will-change: width;
+}
+
+/* ---------- 5. NAVBAR ---------- */
+.navbar {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 32px);
+  max-width: 1160px;
+  background: rgba(18,20,24,0.72);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  z-index: 100;
+  transition: all .35s var(--ease);
+  will-change: max-width, top;
+}
+html[data-mode="light"] .navbar { background: rgba(255,255,255,0.78); }
+.navbar.shrunk {
+  top: 8px;
+  max-width: 900px;
+  border-radius: 16px;
+  background: rgba(18,20,24,0.88);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+html[data-mode="light"] .navbar.shrunk {
+  background: rgba(255,255,255,0.92);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+}
+.nav-in {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  transition: padding .35s var(--ease);
+}
+.navbar.shrunk .nav-in { padding: 8px 14px; }
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  flex-shrink: 0;
+}
+
+/* R8 FIX: Logo aplikasi (N) selalu terlihat di dark & light */
+.brand-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  display: grid;
+  place-items: center;
+  color: #fff !important;
+  font-weight: 900;
+  font-size: 16px;
+  box-shadow: 0 4px 16px var(--accent-glow);
+  transition: transform .35s var(--ease-spring);
+  text-shadow: 0 1px 2px rgba(0,0,0,0.35);
+  position: relative;
+  z-index: 2;
+}
+html[data-mode="dark"] .brand-logo {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #ffffff !important;
+  box-shadow: 0 4px 20px rgba(229,57,69,0.6), inset 0 1px 0 rgba(255,255,255,0.25);
+}
+html[data-mode="light"] .brand-logo {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #ffffff !important;
+}
+.navbar.shrunk .brand-logo { width: 28px; height: 28px; font-size: 14px; }
+.brand:hover .brand-logo { transform: rotate(-8deg) scale(1.08); }
+.brand-name { transition: font-size .35s var(--ease); color: var(--text); }
+.navbar.shrunk .brand-name { font-size: 16px; }
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+.nav-links a {
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  transition: all .2s var(--ease);
+}
+.nav-links a:hover,
+.nav-links a.active {
+  color: var(--text);
+  background: var(--glass);
+}
+
+.nav-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  transition: all .2s var(--ease);
+  position: relative;
+}
+.icon-btn:hover {
+  color: var(--text);
+  background: var(--glass);
+}
+.icon-btn:active { transform: scale(0.92); }
+.icon-btn .badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 8px var(--accent-glow);
+}
+.icon-btn svg { width: 19px; height: 19px; }
+.nav-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--border);
+  margin: 0 4px;
+}
+.icon-btn.menu-btn { display: none; }
+.icon-btn.menu-btn:hover { color: #16070f; background: radial-gradient(circle at 50% 25%, #ff8fd0, var(--fab-pink-1) 45%, #ff3d9e); }
+
+@supports not (backdrop-filter: blur(1px)) {
+  .navbar,
+  .console,
+  .result-panel,
+  .feature-card,
+  .step,
+  .platform-card,
+  .playground-stage,
+  .tool-card,
+  .faq-item,
+  .modal,
+  .broadcast-banner {
+    backdrop-filter: none !important;
+    background: var(--surface) !important;
+  }
+}
+
+/* ---------- 6. MENU "+" POJOK KANAN ATAS ---------- */
+.menu-btn, .dial-fab {
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 25%, #ff8fd0, var(--fab-pink-1) 45%, #ff3d9e);
+  color: #16070f;
+  box-shadow: 0 4px 22px var(--fab-pink-glow), inset 0 2px 3px rgba(255,255,255,0.55);
+}
+.mobile-dial { position: fixed; inset: 0; z-index: 210; visibility: hidden; transition: visibility 0s .35s; }
+.mobile-dial.open { visibility: visible; transition: none; }
+.mobile-dial-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.5); opacity: 0; transition: opacity .3s; }
+.mobile-dial.open .mobile-dial-backdrop { opacity: 1; }
+.dial-anchor {
+  --panel: #1f1f22; --col: 56px; --body: 164px;
+  position: absolute; width: calc(var(--body) + var(--col)); height: 0;
+}
+.dial-shape {
+  position: absolute; top: 0; right: 0; width: 100%;
+  transform-origin: calc(100% - 28px) 28px;
+  transform: scale(.2); opacity: 0;
+  transition: transform .3s var(--ease), opacity .2s .08s;
+  filter: drop-shadow(0 18px 40px rgba(0,0,0,0.55));
+}
+.mobile-dial.open .dial-shape {
+  transform: scale(1); opacity: 1;
+  transition: transform .45s cubic-bezier(.3,1.3,.5,1), opacity .15s;
+}
+/* tonjolan yang membungkus tombol + lengkungan sambungannya */
+.dial-shape::before {
+  content: ''; position: absolute; top: 0; right: 0;
+  width: var(--col); height: var(--col);
+  background: var(--panel); border-radius: 0 28px 28px 0;
+}
+.dial-shape::after {
+  content: ''; position: absolute; top: var(--col); right: calc(var(--col) - 24px);
+  width: 24px; height: 24px;
+  background: radial-gradient(circle at 100% 100%, transparent 23.5px, var(--panel) 24px);
+}
+.rotary-menu-list {
+  width: var(--body); padding: 8px 6px;
+  background: var(--panel); border-radius: 22px 0 22px 22px;
+  max-height: calc(100vh - 110px); max-height: calc(100dvh - 110px); overflow-y: auto;
+}
+.menu-chip {
+  display: flex; align-items: center; gap: 11px; width: 100%;
+  height: 40px; padding: 0 12px; border-radius: 100px;
+  font-size: 13px; font-weight: 500; text-align: left; color: var(--text);
+  opacity: 0; transform: translateX(14px);
+  transition: opacity .15s, transform .15s, background .2s;
+}
+.mobile-dial.open .menu-chip {
+  opacity: 1; transform: none;
+  transition: opacity .25s calc(var(--i) * 30ms + 80ms), transform .35s var(--ease-out) calc(var(--i) * 30ms + 80ms), background .2s;
+}
+.menu-chip svg { width: 16px; height: 16px; color: var(--muted); }
+.menu-chip:hover, .menu-chip:active { background: rgba(255,255,255,0.08); }
+.menu-chip:hover svg, .menu-chip:active svg { color: var(--fab-pink-1); }
+.dial-fab { position: absolute; top: 7px; right: 7px; width: 42px; height: 42px; display: grid; place-items: center; }
+.dial-fab svg { width: 20px; height: 20px; transition: transform .35s var(--ease-spring); }
+.mobile-dial.open .dial-fab svg { transform: rotate(45deg); }
+html[data-mode="light"] .dial-anchor { --panel: #ffffff; }
+html[data-mode="light"] .menu-chip:active, html[data-mode="light"] .menu-chip:hover { background: rgba(0,0,0,0.06); }
+
+/* ============================================================
+   NDRATIK v6.1 — CSS Part 2
+   7. Hero
+   8. Console (input + R6 tab sync)
+   9. Result Panel
+   10. Sections Common
+   11. Platform Strip
+   12. Features
+   13. Steps (Cara Pakai)
+   14. Platform Explorer (+ R9 badge fix)
+   15. Media Playground (+ R7 custom audio player)
+   ============================================================ */
+
+/* ---------- 7. HERO ---------- */
+.hero {
+  padding: 140px 0 60px;
+  position: relative;
+  overflow: hidden;
+}
+.hero-orb {
+  position: absolute;
+  width: 600px;
+  height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent) 0%, transparent 70%);
+  opacity: 0.15;
+  filter: blur(80px);
+  top: -200px;
+  right: -200px;
+  animation: orbFloat 12s ease-in-out infinite;
+  pointer-events: none;
+  will-change: transform;
+}
+.hero-orb-2 {
+  width: 400px;
+  height: 400px;
+  left: -150px;
+  top: 40%;
+  right: auto;
+  opacity: 0.1;
+  animation-delay: -6s;
+}
+.hero-inner {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+}
+.hero-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 100px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-bottom: 24px;
+}
+.hero-credit a {
+  color: var(--accent);
+  font-weight: 600;
+}
+.hero-credit a:hover { text-decoration: underline; }
+.hero-credit .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 8px var(--ok);
+  animation: pulseDot 2s ease-in-out infinite;
+}
+.hero h1 {
+  font-size: clamp(42px, 8vw, 88px);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+  margin-bottom: 20px;
+}
+.hero h1 .grad {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2) 50%, var(--accent-3));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.hero .sub {
+  font-size: clamp(16px, 2.2vw, 19px);
+  color: var(--muted);
+  max-width: 560px;
+  margin: 0 auto 12px;
+}
+.hero .sub strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.hero-tagline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.hero-tagline::before,
+.hero-tagline::after {
+  content: '';
+  width: 24px;
+  height: 1px;
+  background: var(--border-2);
+}
+
+/* ---------- 8. CONSOLE ---------- */
+.console {
+  max-width: 760px;
+  margin: 40px auto 0;
+  background: rgba(18,20,24,0.72);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-lg), 0 0 80px rgba(229,57,69,0.08);
+  position: relative;
+  overflow: hidden;
+}
+html[data-mode="light"] .console {
+  background: rgba(255,255,255,0.85);
+}
+.console::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0.6;
+}
+
+/* R6: Platform tabs — dinamis + scrollable */
+.platform-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  position: relative;
+}
+.platform-tabs::-webkit-scrollbar { display: none; }
+.platform-tabs::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 2px;
+  width: 24px;
+  background: linear-gradient(-90deg, rgba(18,20,24,0.95), transparent);
+  pointer-events: none;
+  opacity: 0.9;
+}
+html[data-mode="light"] .platform-tabs::after {
+  background: linear-gradient(-90deg, rgba(255,255,255,0.95), transparent);
+}
+
+.ptab {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: all .25s var(--ease);
+  white-space: nowrap;
+  position: relative;
+}
+.ptab:hover {
+  color: var(--text);
+  background: var(--glass);
+}
+.ptab.active {
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  border-color: transparent;
+  box-shadow: 0 4px 16px var(--accent-glow);
+}
+.ptab.active { --knock: var(--accent); }
+.ptab svg {
+  color: inherit;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.ptab.more {
+  padding: 9px 12px;
+  color: var(--muted);
+}
+.ptab .pin-mark { width: 11px; height: 11px; margin-left: -3px; }
+
+/* R6: indikator platform aktif di bawah input */
+.platform-active-indicator {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(229,57,69,0.25);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  width: fit-content;
+}
+.platform-active-indicator.show {
+  display: inline-flex;
+}
+.platform-active-indicator svg {
+  width: 12px;
+  height: 12px;
+}
+
+.input-row {
+  display: flex;
+  gap: 8px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 6px;
+  transition: all .3s var(--ease);
+  position: relative;
+}
+.input-row.focused {
+  border-color: var(--accent);
+  background: var(--glass-2);
+  box-shadow: 0 0 0 4px var(--accent-glow);
+}
+.input-row.detected {
+  border-color: var(--ok);
+  box-shadow: 0 0 0 4px rgba(61,220,151,0.2);
+}
+.input-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  color: var(--muted);
+  transition: color .3s;
+}
+.input-row.focused .input-icon { color: var(--accent); }
+.input-row.detected .input-icon { color: var(--ok); }
+.input-icon svg { width: 20px; height: 20px; }
+
+#urlInput {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+  padding: 10px 4px;
+  min-width: 0;
+}
+#urlInput::placeholder { color: var(--muted); }
+
+.paste-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--glass-2);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  transition: all .2s var(--ease);
+  flex-shrink: 0;
+}
+.paste-btn:hover {
+  color: var(--text);
+  background: var(--border-2);
+}
+.paste-btn svg { width: 15px; height: 15px; }
+
+.submit-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.btn-primary {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 24px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  border-radius: 14px;
+  box-shadow: 0 6px 24px var(--accent-glow);
+  transition: all .25s var(--ease);
+  position: relative;
+  overflow: hidden;
+}
+.btn-primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, transparent, rgba(255,255,255,0.2), transparent);
+  transform: translateX(-100%);
+  transition: transform .6s;
+}
+.btn-primary:hover::before { transform: translateX(100%); }
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 32px var(--accent-glow);
+}
+.btn-primary:active { transform: translateY(0) scale(0.98); }
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+.btn-primary svg { width: 18px; height: 18px; }
+.btn-primary.loading .btn-text { opacity: 0; }
+.btn-primary.loading::after {
+  content: '';
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+
+.btn-secondary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 18px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: 14px;
+  transition: all .2s var(--ease);
+}
+.btn-secondary:hover {
+  background: var(--glass-2);
+  border-color: var(--border-2);
+}
+.btn-secondary svg { width: 17px; height: 17px; }
+.btn-secondary.loading {
+  position: relative;
+  color: transparent;
+}
+.btn-secondary.loading::after {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border-2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+
+.feedback {
+  margin-top: 14px;
+  min-height: 20px;
+  font-size: 13px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: color .3s var(--ease);
+}
+.feedback.ok { color: var(--ok); }
+.feedback.err { color: var(--err); }
+.feedback.warn { color: var(--warn); }
+.feedback svg { width: 15px; height: 15px; flex-shrink: 0; }
+.feedback .spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border-2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  flex-shrink: 0;
+}
+
+/* ---------- 9. RESULT PANEL ---------- */
+.result-panel {
+  max-width: 760px;
+  margin: 24px auto 0;
+  background: rgba(18,20,24,0.72);
+  backdrop-filter: blur(24px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  display: none;
+  animation: slideUp .4s var(--ease);
+  box-shadow: var(--shadow-lg);
+}
+html[data-mode="light"] .result-panel {
+  background: rgba(255,255,255,0.85);
+}
+.result-panel.show { display: block; }
+
+.result-head {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.result-thumb {
+  width: 120px;
+  height: 120px;
+  border-radius: 14px;
+  object-fit: cover;
+  background: var(--surface-2);
+  flex-shrink: 0;
+  filter: blur(20px);
+  opacity: 0;
+  transition: filter .8s ease, opacity .8s ease;
+}
+.result-thumb.revealed {
+  filter: blur(0);
+  opacity: 1;
+}
+.result-info { flex: 1; min-width: 0; }
+.result-title {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.result-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.result-meta span {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--glass);
+}
+.result-meta .platform-tag {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.formats-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.format-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.format-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: all .2s var(--ease);
+  cursor: pointer;
+}
+.format-item:hover {
+  background: var(--glass-2);
+  border-color: var(--accent);
+  transform: translateX(4px);
+}
+.format-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.format-icon svg { width: 20px; height: 20px; }
+.format-info { flex: 1; min-width: 0; }
+.format-label {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.format-size {
+  font-size: 12px;
+  color: var(--muted);
+}
+.format-save {
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all .2s var(--ease);
+  flex-shrink: 0;
+}
+.format-save:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 16px var(--accent-glow);
+}
+.format-save svg { width: 14px; height: 14px; }
+.format-save.loading {
+  position: relative;
+  color: transparent;
+}
+.format-save.loading::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+
+.format-skeleton {
+  height: 64px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--glass) 25%, var(--glass-2) 50%, var(--glass) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s infinite;
+}
+
+.result-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+.result-actions button {
+  flex: 1;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  transition: all .2s var(--ease);
+}
+.result-actions button:hover {
+  color: var(--text);
+  background: var(--glass-2);
+}
+
+/* ---------- 10. SECTIONS COMMON ---------- */
+section {
+  padding: 80px 0;
+  position: relative;
+  z-index: 1;
+}
+.section-head {
+  text-align: center;
+  margin-bottom: 48px;
+}
+.section-head .kicker {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 12px;
+  padding: 5px 12px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(229,57,69,0.2);
+  border-radius: 100px;
+}
+.section-head h2 {
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  margin-bottom: 12px;
+}
+.section-head h2 em {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--accent);
+}
+.section-head p {
+  font-size: 16px;
+  color: var(--muted);
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+/* ---------- 11. PLATFORM STRIP ---------- */
+.platform-strip {
+  padding: 24px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+  position: relative;
+}
+.platform-strip::before,
+.platform-strip::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 80px;
+  z-index: 2;
+  pointer-events: none;
+}
+.platform-strip::before {
+  left: 0;
+  background: linear-gradient(90deg, var(--bg), transparent);
+}
+.platform-strip::after {
+  right: 0;
+  background: linear-gradient(-90deg, var(--bg), transparent);
+}
+.strip-track {
+  display: flex;
+  gap: 40px;
+  width: max-content;
+  animation: scrollStrip 40s linear infinite;
+  will-change: transform;
+}
+.platform-strip:hover .strip-track {
+  animation-play-state: paused;
+}
+.strip-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: color .2s;
+}
+.strip-item:hover { color: var(--text); }
+.strip-item svg {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  color: var(--text);
+}
+
+/* ---------- 12. FEATURES ---------- */
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+.feature-card {
+  padding: 24px;
+  background: rgba(18,20,24,0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: all .35s var(--ease);
+  position: relative;
+  overflow: hidden;
+}
+html[data-mode="light"] .feature-card {
+  background: rgba(255,255,255,0.7);
+}
+.feature-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 0% 0%, var(--accent-glow), transparent 60%);
+  opacity: 0;
+  transition: opacity .35s;
+  pointer-events: none;
+}
+.feature-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--border-2);
+  box-shadow: var(--shadow-lg);
+}
+.feature-card:hover::before { opacity: 0.15; }
+.feature-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  margin-bottom: 16px;
+  position: relative;
+  transition: all .35s var(--ease);
+}
+.feature-card:hover .feature-icon {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 6px 20px var(--accent-glow);
+  transform: scale(1.05);
+}
+.feature-icon svg { width: 22px; height: 22px; }
+.feature-card h3 {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  position: relative;
+}
+.feature-card p {
+  font-size: 14px;
+  color: var(--muted);
+  position: relative;
+  line-height: 1.6;
+}
+
+/* ---------- 13. STEPS ---------- */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.step {
+  padding: 28px 24px;
+  background: rgba(18,20,24,0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  position: relative;
+  transition: all .3s var(--ease);
+}
+html[data-mode="light"] .step {
+  background: rgba(255,255,255,0.7);
+}
+.step:hover {
+  transform: translateY(-4px);
+  border-color: var(--border-2);
+}
+.step-num {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+  margin-bottom: 14px;
+  text-transform: uppercase;
+}
+.step-num svg { width: 16px; height: 16px; }
+.step h3 {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.step p {
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+.step ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.step li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.step li svg {
+  width: 14px;
+  height: 14px;
+  color: var(--ok);
+  flex-shrink: 0;
+}
+
+/* ---------- 14. PLATFORM EXPLORER (+ R9 badge fix) ---------- */
+.explorer-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  max-width: 400px;
+  margin: 0 auto;
+  width: 100%;
+  transition: all .2s var(--ease);
+}
+.search-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-glow);
+}
+.search-box svg {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.search-box input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-size: 14px;
+}
+.search-box input::placeholder { color: var(--muted); }
+
+.filters {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.filter-btn {
+  padding: 8px 16px;
+  border-radius: 100px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: all .2s var(--ease);
+}
+.filter-btn:hover {
+  color: var(--text);
+  border-color: var(--border-2);
+}
+.filter-btn.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 4px 16px var(--accent-glow);
+}
+
+.platform-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+}
+.platform-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background: rgba(18,20,24,0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  transition: all .25s var(--ease);
+  cursor: pointer;
+}
+html[data-mode="light"] .platform-card {
+  background: rgba(255,255,255,0.7);
+}
+.platform-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  box-shadow: 0 8px 24px rgba(229,57,69,0.15);
+}
+
+/* R9 FIX: platform badge background & icon selalu kontras */
+.platform-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+  color: var(--text) !important;
+  transition: all .2s var(--ease);
+}
+html[data-mode="dark"] .platform-badge {
+  background: rgba(255,255,255,0.08);
+  border-color: rgba(255,255,255,0.12);
+  color: #f5f5f5 !important;
+}
+html[data-mode="light"] .platform-badge {
+  background: rgba(0,0,0,0.06);
+  border-color: rgba(0,0,0,0.08);
+  color: #14161a !important;
+}
+.platform-badge svg { width: 24px; height: 24px; color: inherit !important; }
+
+.platform-info { flex: 1; min-width: 0; }
+.platform-name {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 2px;
+  color: var(--text);
+}
+.platform-desc {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.platform-types {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.platform-types span {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  background: var(--glass);
+  color: var(--muted);
+}
+.platform-types span svg { width: 14px; height: 14px; }
+.explorer-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}
+.explorer-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--muted);
+  grid-column: 1 / -1;
+  font-size: 14px;
+}
+
+/* ---------- 15. MEDIA PLAYGROUND (+ R7 custom audio player) ---------- */
+.playground {
+  background: linear-gradient(180deg, transparent, rgba(229,57,69,0.04) 50%, transparent);
+}
+.playground-tabs {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 28px;
+}
+.pg-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 100px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: all .25s var(--ease);
+}
+.pg-tab:hover {
+  color: var(--text);
+  border-color: var(--border-2);
+}
+.pg-tab.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 4px 16px var(--accent-glow);
+}
+.pg-tab svg { width: 17px; height: 17px; }
+
+.playground-stage {
+  max-width: 720px;
+  margin: 0 auto;
+  background: rgba(18,20,24,0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-lg);
+}
+html[data-mode="light"] .playground-stage {
+  background: rgba(255,255,255,0.8);
+}
+.pg-media {
+  min-width: 0;
+  width: 100%;
+  border-radius: 14px;
+  background: var(--surface-2);
+  overflow: hidden;
+  margin-bottom: 16px;
+  position: relative;
+  min-height: 200px;
+}
+.pg-media video,
+.pg-media img {
+  width: 100%;
+  display: block;
+}
+.pg-media img {
+  aspect-ratio: 16/9;
+  object-fit: cover;
+}
+
+/* R7: Custom Audio Player — ganti audio default putih jelek */
+.audio-player-custom {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 20px;
+  background: linear-gradient(135deg, rgba(229,57,69,0.08), rgba(255,90,103,0.04));
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+}
+html[data-mode="light"] .audio-player-custom {
+  background: linear-gradient(135deg, rgba(229,57,69,0.06), rgba(255,90,103,0.02));
+}
+.audio-player-custom::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 30% 0%, var(--accent-glow), transparent 60%);
+  opacity: 0.15;
+  pointer-events: none;
+}
+
+.audio-visualizer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 64px;
+  margin-bottom: 8px;
+  position: relative;
+  z-index: 1;
+}
+.audio-visualizer .bar {
+  width: 4px;
+  background: linear-gradient(180deg, var(--accent), var(--accent-2));
+  border-radius: 2px;
+  opacity: 0.4;
+  transition: opacity .2s, height .2s;
+  height: 20%;
+}
+.audio-player-custom.playing .audio-visualizer .bar {
+  opacity: 1;
+  animation: audioBar 0.9s ease-in-out infinite;
+}
+.audio-player-custom.playing .audio-visualizer .bar:nth-child(1) { animation-delay: 0s; }
+.audio-player-custom.playing .audio-visualizer .bar:nth-child(2) { animation-delay: 0.1s; }
+.audio-player-custom.playing .audio-visualizer .bar:nth-child(3) { animation-delay: 0.2s; }
+.audio-player-custom.playing .audio-visualizer .bar:nth-child(4) { animation-delay: 0.15s; }
+.audio-player-custom.playing .audio-visualizer .bar:nth-child(5) { animation-delay: 0.25s; }
+.audio-player-custom.playing .audio-visualizer .bar:nth-child(6) { animation-delay: 0.05s; }
+.audio-player-custom.playing .audio-visualizer .bar:nth-child(7) { animation-delay: 0.3s; }
+.audio-player-custom.playing .audio-visualizer .bar:nth-child(8) { animation-delay: 0.12s; }
+.audio-player-custom.playing .audio-visualizer .bar:nth-child(9) { animation-delay: 0.22s; }
+.audio-player-custom.playing .audio-visualizer .bar:nth-child(10) { animation-delay: 0.08s; }
+.audio-player-custom.playing .audio-visualizer .bar:nth-child(11) { animation-delay: 0.18s; }
+.audio-player-custom.playing .audio-visualizer .bar:nth-child(12) { animation-delay: 0.28s; }
+@keyframes audioBar {
+  0%, 100% { height: 20%; }
+  50% { height: 100%; }
+}
+
+.audio-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: relative;
+  z-index: 1;
+}
+.audio-play-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 20px var(--accent-glow);
+  transition: all .2s var(--ease-spring);
+  flex-shrink: 0;
+  cursor: pointer;
+  border: none;
+}
+.audio-play-btn:hover {
+  transform: scale(1.08);
+  box-shadow: 0 10px 30px var(--accent-glow);
+}
+.audio-play-btn:active { transform: scale(0.95); }
+.audio-play-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.audio-time {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  min-width: 42px;
+  text-align: center;
+}
+.audio-time.current { color: var(--accent); }
+
+.audio-progress {
+  touch-action: none;
+  min-width: 0;
+  flex: 1;
+  height: 6px;
+  background: var(--surface-3);
+  border-radius: 3px;
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+}
+.audio-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  border-radius: 3px;
+  transition: width .1s linear;
+  position: relative;
+}
+.audio-progress-fill::after {
+  content: '';
+  position: absolute;
+  right: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 12px;
+  height: 12px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  opacity: 0;
+  transition: opacity .2s;
+}
+.audio-progress:hover .audio-progress-fill::after { opacity: 1; }
+
+.audio-volume-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.audio-volume-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  transition: all .2s var(--ease);
+  cursor: pointer;
+}
+.audio-volume-btn:hover {
+  color: var(--text);
+  background: var(--glass);
+}
+.audio-volume-btn svg { width: 16px; height: 16px; }
+
+.audio-volume-slider {
+  width: 60px;
+  height: 4px;
+  background: var(--surface-3);
+  border-radius: 2px;
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+}
+.audio-volume-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  border-radius: 2px;
+  transition: width .1s linear;
+}
+
+.pg-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.pg-info-text { min-width: 0; }
+.pg-info-text strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+.pg-info-text small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.pg-save {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  transition: all .2s var(--ease);
+  flex-shrink: 0;
+}
+.pg-save:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 16px var(--accent-glow);
+}
+.pg-save svg { width: 15px; height: 15px; }
+.pg-skeleton {
+  aspect-ratio: 16/9;
+  width: 100%;
+  border-radius: 14px;
+  background: linear-gradient(90deg, var(--glass) 25%, var(--glass-2) 50%, var(--glass) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s infinite;
+}
+.pg-error {
+  aspect-ratio: 16/9;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  border-radius: 14px;
+  padding: 20px;
+  text-align: center;
+}
+.pg-error p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.pg-retry-btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+}
+
+/* ============================================================
+   NDRATIK v6.1 — CSS Part 3 (Final)
+   16. Tool Lab
+   17. FAQ
+   18. Footer
+   19. Modal
+   20. History
+   21. Settings
+   22. Queue
+   23. Toast
+   24. Quick Dock
+   25. Bulk
+   26. Tool Iframe
+   27. Broadcast Banner
+   28. Reveal
+   29. Ripple
+   30. Responsive
+   31. Reduced Motion
+   32. Utility
+   ============================================================ */
+
+/* ---------- 16. TOOL LAB ---------- */
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+.tool-card {
+  padding: 24px;
+  background: rgba(18,20,24,0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: all .3s var(--ease);
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+html[data-mode="light"] .tool-card {
+  background: rgba(255,255,255,0.7);
+}
+.tool-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-lg);
+}
+.tool-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.tool-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+}
+.tool-icon svg { width: 22px; height: 22px; }
+.tool-tag {
+  padding: 4px 10px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.tool-tag.free {
+  background: var(--ok-soft);
+  color: var(--ok);
+  border: 1px solid rgba(61,220,151,0.3);
+}
+.tool-tag.premium {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border: 1px solid rgba(255,184,77,0.3);
+}
+.tool-card h3 {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.tool-card p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin-bottom: 12px;
+}
+.tool-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.tool-meta svg { width: 14px; height: 14px; }
+.tool-lab-note {
+  text-align: center;
+  margin-top: 28px;
+  padding: 16px;
+  background: var(--glass);
+  border: 1px dashed var(--border-2);
+  border-radius: 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.tool-lab-note strong { color: var(--text); }
+
+.tool-empty {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--muted);
+  grid-column: 1 / -1;
+}
+.tool-empty svg {
+  width: 48px;
+  height: 48px;
+  opacity: 0.4;
+  margin-bottom: 12px;
+}
+.tool-empty strong {
+  display: block;
+  color: var(--text);
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+.tool-empty p { font-size: 13px; }
+
+.tool-skeleton {
+  height: 160px;
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, var(--glass) 25%, var(--glass-2) 50%, var(--glass) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s infinite;
+}
+
+/* ---------- 17. FAQ ---------- */
+.faq-list {
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.faq-item {
+  background: rgba(18,20,24,0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  transition: all .3s var(--ease);
+}
+html[data-mode="light"] .faq-item {
+  background: rgba(255,255,255,0.7);
+}
+.faq-item.open { border-color: var(--accent); }
+.faq-q {
+  width: 100%;
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--text);
+  transition: color .2s var(--ease);
+}
+.faq-q:hover { color: var(--accent); }
+.faq-q svg {
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+  transition: transform .3s var(--ease);
+  flex-shrink: 0;
+}
+.faq-item.open .faq-q svg {
+  transform: rotate(180deg);
+  color: var(--accent);
+}
+.faq-a {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height .4s var(--ease);
+}
+.faq-a-inner {
+  padding: 0 20px 18px;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+/* ---------- 18. FOOTER ---------- */
+footer {
+  padding: 60px 0 120px;
+  border-top: 1px solid var(--border);
+  position: relative;
+  z-index: 1;
+}
+.footer-in {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 40px;
+  margin-bottom: 40px;
+}
+.footer-brand { max-width: 320px; }
+.footer-brand .brand { margin-bottom: 12px; }
+.footer-brand p {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin-bottom: 16px;
+}
+.footer-social {
+  display: flex;
+  gap: 8px;
+}
+.footer-social a {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  transition: all .2s var(--ease);
+}
+.footer-social a:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+.footer-social svg { width: 18px; height: 18px; }
+.footer-col h4 {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+.footer-col a {
+  display: block;
+  padding: 6px 0;
+  font-size: 14px;
+  color: var(--muted);
+  transition: color .2s;
+}
+.footer-col a:hover { color: var(--accent); }
+.footer-bottom {
+  padding-top: 28px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted);
+}
+.footer-bottom strong { color: var(--text); }
+
+/* ---------- 19. MODAL ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeIn .25s ease;
+}
+.modal-backdrop.open { display: flex; }
+
+.modal {
+  width: 100%;
+  max-width: 520px;
+  max-height: 85vh;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: scaleIn .3s var(--ease);
+}
+.modal-head {
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.modal-head h3 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  transition: all .2s var(--ease);
+}
+.modal-close:hover {
+  color: var(--text);
+  background: var(--glass);
+}
+.modal-close svg { width: 18px; height: 18px; }
+.modal-body {
+  padding: 20px 24px;
+  overflow-y: auto;
+  flex: 1;
+}
+.modal-body::-webkit-scrollbar { width: 6px; }
+.modal-body::-webkit-scrollbar-thumb {
+  background: var(--border-2);
+  border-radius: 3px;
+}
+
+@media (max-width: 640px) {
+  .modal-backdrop { align-items: flex-end; padding: 0; }
+  .modal {
+    max-width: 100%;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    max-height: 90vh;
+    animation: slideUp .35s var(--ease);
+  }
+}
+
+/* ---------- 20. HISTORY ---------- */
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: all .2s var(--ease);
+  cursor: pointer;
+}
+.history-item:hover {
+  border-color: var(--border-2);
+  background: var(--glass-2);
+}
+.history-platform {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--text) !important;
+}
+.history-platform svg {
+  width: 18px;
+  height: 18px;
+  color: inherit !important;
+}
+html[data-mode="dark"] .history-platform {
+  background: rgba(255,255,255,0.08);
+  color: #f5f5f5 !important;
+}
+html[data-mode="light"] .history-platform {
+  background: rgba(0,0,0,0.06);
+  color: #14161a !important;
+}
+.history-info { flex: 1; min-width: 0; }
+.history-url {
+  font-size: 13px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.history-time {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.history-fav {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  transition: all .2s var(--ease);
+  flex-shrink: 0;
+}
+.history-fav:hover {
+  color: var(--accent);
+  background: var(--glass);
+}
+.history-fav.active { color: var(--accent); }
+.history-fav svg { width: 16px; height: 16px; }
+.history-del {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  transition: all .2s var(--ease);
+  flex-shrink: 0;
+}
+.history-del:hover {
+  color: var(--err);
+  background: var(--glass);
+}
+.history-del svg { width: 16px; height: 16px; }
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--muted);
+}
+.empty-state svg {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 12px;
+  opacity: 0.5;
+}
+.empty-state p { font-size: 14px; }
+
+/* ---------- 21. SETTINGS ---------- */
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.settings-row:last-child { border-bottom: none; }
+.settings-info { flex: 1; min-width: 0; }
+.settings-info strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.settings-info small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.toggle {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  background: var(--border-2);
+  border-radius: 100px;
+  transition: background .2s;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.toggle::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform .25s var(--ease);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+}
+.toggle.on { background: var(--accent); }
+.toggle.on::after { transform: translateX(18px); }
+
+/* ---------- 22. QUEUE ---------- */
+.queue-item {
+  padding: 14px 16px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+.queue-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.queue-title {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.queue-status {
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.queue-status.queued { background: rgba(146,148,155,0.2); color: var(--muted); }
+.queue-status.downloading { background: var(--accent-soft); color: var(--accent); }
+.queue-status.done { background: var(--ok-soft); color: var(--ok); }
+.queue-status.failed { background: var(--err-soft); color: var(--err); }
+
+.queue-progress {
+  height: 4px;
+  background: var(--surface-2);
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
+}
+.queue-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  border-radius: 2px;
+  transition: width .3s var(--ease);
+  position: relative;
+}
+.queue-progress-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+  animation: shimmer 1.5s infinite;
+  background-size: 200% 100%;
+}
+.queue-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+.queue-actions button {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  transition: all .2s var(--ease);
+}
+.queue-actions button:hover {
+  color: var(--text);
+  border-color: var(--border-2);
+}
+
+/* ---------- 23. TOAST ---------- */
+.toast-wrap {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  align-items: center;
+  padding: 0 16px;
+  width: 100%;
+  max-width: 420px;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  font-size: 13px;
+  font-weight: 500;
+  animation: toastIn .3s var(--ease);
+  pointer-events: auto;
+  max-width: 100%;
+}
+.toast.ok { border-color: rgba(61,220,151,0.4); }
+.toast.err { border-color: rgba(255,90,103,0.4); }
+.toast.warn { border-color: rgba(255,184,77,0.4); }
+.toast svg { width: 16px; height: 16px; flex-shrink: 0; }
+.toast.ok svg { color: var(--ok); }
+.toast.err svg { color: var(--err); }
+.toast.warn svg { color: var(--warn); }
+.toast.out { animation: toastOut .3s ease forwards; }
+
+/* ---------- 24. QUICK DOCK ---------- */
+.quick-dock {
+  position: fixed;
+  bottom: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  display: none;
+  background: rgba(18,20,24,0.88);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 6px;
+  box-shadow: var(--shadow-lg);
+  transition: all .35s var(--ease);
+}
+html[data-mode="light"] .quick-dock {
+  background: rgba(255,255,255,0.92);
+}
+.dock-items {
+  display: flex;
+  gap: 2px;
+}
+.dock-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  color: var(--muted);
+  transition: all .25s var(--ease);
+  min-width: 64px;
+}
+.dock-item:hover,
+.dock-item.active {
+  color: var(--text);
+  background: var(--glass);
+}
+.dock-item.active { color: var(--accent); }
+.dock-item svg { width: 20px; height: 20px; }
+.dock-item span { font-size: 10px; font-weight: 600; }
+
+/* ---------- 25. BULK ---------- */
+.bulk-textarea {
+  width: 100%;
+  min-height: 160px;
+  padding: 14px 16px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 14px;
+  font-family: var(--font);
+  resize: vertical;
+  outline: none;
+  transition: all .2s var(--ease);
+}
+.bulk-textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-glow);
+}
+.bulk-note {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.bulk-progress { margin-top: 12px; }
+
+/* ---------- 26. TOOL IFRAME ---------- */
+.tool-iframe-wrap {
+  width: 100%;
+  height: 60vh;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.tool-iframe-wrap iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: #fff;
+}
+
+
+/* ---------- LOGO ---------- */
+.brand-logo img { width: 100%; height: 100%; display: block; border-radius: inherit; }
+
+/* ---------- SPLASH ---------- */
+.splash { position: fixed; inset: 0; z-index: 1000; display: grid; place-content: center; justify-items: center; gap: 18px; background: var(--bg);
+  animation: splashOut .45s 1.5s forwards; }
+.splash svg { width: 88px; height: 88px; border-radius: 26px; box-shadow: 0 0 60px rgba(255,92,184,.4); animation: splashPop .6s var(--ease-spring) both; }
+.splash .m { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .9s .25s var(--ease) forwards; }
+.splash b { letter-spacing: .32em; font-size: 14px; animation: slideUp .5s .5s both; }
+.splash i { width: 120px; height: 3px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.splash i::after { content: ''; display: block; height: 100%; background: linear-gradient(90deg,#ff5cb8,var(--accent)); transform-origin: left; animation: fill 1.4s var(--ease) both; }
+@keyframes splashPop { from { transform: scale(.5); opacity: 0; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes fill { from { transform: scaleX(0); } }
+@keyframes splashOut { to { opacity: 0; transform: scale(1.05); visibility: hidden; } }
+
+/* ---------- ANIMASI SENTUH ---------- */
+.platform-card:active, .tool-card:active, .feature-card:active, .ptab:active, .dock-item:active, .btn-secondary:active { transform: scale(.96); }
+.format-item, .tool-card { animation: slideUp .4s var(--ease-out) backwards; }
+.format-item:nth-child(2), .tool-card:nth-child(2) { animation-delay: .07s; }
+.format-item:nth-child(3), .tool-card:nth-child(3) { animation-delay: .14s; }
+.format-item:nth-child(n+4), .tool-card:nth-child(n+4) { animation-delay: .2s; }
+
+/* ---------- PRATINJAU & PASANG APLIKASI ---------- */
+.format-item { flex-wrap: wrap; }
+.format-peek { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border-2); font-size: 12px; font-weight: 700; }
+.format-preview { flex-basis: 100%; cursor: default; }
+.format-item { gap: 8px; }
+.format-label, .format-size { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 420px) { .format-icon { display: none; } .format-save { padding: 8px 10px; } }
+.format-preview > * { width: 100%; max-height: 320px; border-radius: 10px; }
+.install-btn { margin: 16px auto 0; }
+
+/* ---------- PENGUMUMAN ---------- */
+.broadcast-banner { position: fixed; top: 88px; left: 16px; right: 16px; margin: 0 auto; max-width: 520px; z-index: 95;
+  display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 16px;
+  background: var(--surface); border: 1px solid rgba(255,92,184,.45); box-shadow: var(--shadow-lg);
+  font-size: 13px; line-height: 1.5; opacity: 0; transform: translateY(-14px); pointer-events: none; transition: .35s var(--ease-out); }
+.broadcast-banner.show { opacity: 1; transform: none; pointer-events: auto; }
+.broadcast-banner strong { display: block; color: var(--fab-pink-1); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.broadcast-banner div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.broadcast-banner button { font-size: 20px; line-height: 1; color: var(--muted); padding: 2px 4px; }
+
+/* ---------- 28. REVEAL ---------- */
+[data-appear] {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity .7s var(--ease),
+    transform .7s var(--ease);
+}
+[data-appear].shown {
+  opacity: 1;
+  transform: translateY(0);
+}
+.d1 { transition-delay: .08s; }
+.d2 { transition-delay: .16s; }
+.d3 { transition-delay: .24s; }
+.d4 { transition-delay: .32s; }
+.d5 { transition-delay: .40s; }
+.d6 { transition-delay: .48s; }
+
+/* ---------- 29. RIPPLE ---------- */
+.ripple {
+  position: relative;
+  overflow: hidden;
+}
+.ripple .ripple-effect {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.5);
+  transform: scale(0);
+  animation: ripple .6s linear;
+  pointer-events: none;
+}
+
+/* ---------- 30. RESPONSIVE ---------- */
+@media (max-width: 960px) {
+  .nav-links { display: none; }
+  .icon-btn.menu-btn { display: grid; }
+  .nav-tools .hide-mobile { display: none; }
+  .footer-in { grid-template-columns: 1fr 1fr; }
+  .footer-brand {
+    grid-column: 1 / -1;
+    max-width: 100%;
+  }
+  .quick-dock { display: block; }
+  footer { padding-bottom: 140px; }
+  .toast-wrap { bottom: 100px; }
+}
+
+@media (max-width: 640px) {
+  .hero { padding: 120px 0 40px; }
+  .console { padding: 16px; margin-top: 28px; }
+  .result-head { flex-direction: column; }
+  .result-thumb {
+    width: 100%;
+    height: 180px;
+  }
+  .platform-tabs { gap: 4px; }
+  .ptab {
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+  .ptab span { display: none; }
+  .ptab.active span { display: inline; }
+  .ptab.pinned span { display: inline; }
+  .submit-row { flex-direction: column; }
+  .btn-secondary { justify-content: center; }
+  .footer-in { grid-template-columns: 1fr; }
+  .footer-bottom {
+    flex-direction: column;
+    text-align: center;
+  }
+  .section-head h2 { font-size: 28px; }
+  .playground-tabs { flex-wrap: wrap; }
+  .dock-item {
+    min-width: 56px;
+    padding: 8px 10px;
+  }
+  .dock-item span { font-size: 9px; }
+  .audio-volume-slider { width: 44px; }
+  .audio-volume-wrap { display: none; }
+}
+
+/* ---------- 31. REDUCED MOTION ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .hero-orb, .strip-track { animation: none !important; }
+}
+[data-reduced="true"] *,
+[data-reduced="true"] *::before,
+[data-reduced="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+[data-reduced="true"] .hero-orb,
+[data-reduced="true"] .strip-track { animation: none !important; }
+[data-reduced="true"] .audio-visualizer .bar { animation: none !important; }
+
+/* ---------- 32. UTILITY ---------- */
+.hidden { display: none !important; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- 33. FIX: pastikan SVG platform icon tidak hilang di dark mode (R9 ekstra) ---------- */
+html[data-mode="dark"] .platform-card svg,
+html[data-mode="dark"] .ptab svg,
+html[data-mode="dark"] .strip-item svg,
+html[data-mode="dark"] .history-platform svg {
+  color: inherit;
+}
+html[data-mode="dark"] .platform-card .platform-badge svg {
+  color: #f5f5f5 !important;
+}
+html[data-mode="light"] .platform-card .platform-badge svg {
+  color: #14161a !important;
+}
+
+/* ---------- 34. FIX: logo di drawer / modal kecil (R8 ekstra) ---------- */
+.brand-logo,
+.brand-logo * {
+  color: #fff !important;
+}
+.brand-logo svg {
+  fill: currentColor;
+  stroke: currentColor;
+}
+</style>
+</head>
+<body>
+<div class="splash" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5cb8"/><stop offset="1" stop-color="#E53945"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#sg)"/><path class="m" d="M19 45V19L43 43M43 18v27M35.5 38l7.5 8 7.5-8" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg><b>NDRATIK</b><i></i></div>
+<a class="skip" href="#unduh">Ke konten utama</a>
+<div class="scroll-progress" id="scrollProgress"></div>
+
+<!-- ============================================================
+     NAVBAR
+     ============================================================ -->
+<header class="navbar" id="navbar">
+  <div class="nav-in">
+    <a class="brand" href="#top" aria-label="NDRATIK - All-in-One Media Downloader">
+      <span class="brand-logo"><img src="logo.svg" alt="" /></span>
+      <span class="brand-name">NDRATIK</span>
+    </a>
+    <nav class="nav-links" aria-label="Navigasi utama">
+      <a href="#unduh" class="active">Unduh</a>
+      <a href="#cara-pakai">Cara Pakai</a>
+      <a href="#platform">Platform</a>
+      <a href="#playground">Contoh</a>
+      <a href="#toollab">Tool Lab</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="nav-tools">
+      <button class="icon-btn hide-mobile" id="historyBtn" aria-label="Riwayat" title="Riwayat">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+      </button>
+      <button class="icon-btn hide-mobile" id="queueBtn" aria-label="Antrean unduhan" title="Antrean">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg>
+        <span class="badge" id="queueBadge" style="display:none">0</span>
+      </button>
+      <button class="icon-btn hide-mobile" id="settingsBtn" aria-label="Pengaturan" title="Pengaturan">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>
+      </button>
+      <div class="nav-divider hide-mobile"></div>
+      <button class="icon-btn" id="themeBtn" aria-label="Ganti tema" title="Ganti tema">
+        <svg id="themeIcon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </button>
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Buka menu" aria-expanded="false" aria-controls="mobileMenu">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ============================================================
+     MOBILE MENU — FLOATING ACTION MENU (R1-R5)
+     ============================================================ -->
+<div class="mobile-dial" id="mobileMenu" role="dialog" aria-modal="true" aria-label="Menu navigasi">
+  <div class="mobile-dial-backdrop" id="mobileDialBackdrop"></div>
+
+  <div class="dial-anchor" id="dialAnchor">
+    <div class="dial-shape">
+      <div class="rotary-menu-list" id="rotaryMenuList" aria-label="Daftar menu"></div>
+    </div>
+    <button class="dial-fab" id="rotaryClose" aria-label="Tutup menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ============================================================
+     HERO
+     ============================================================ -->
+<section class="hero" id="top">
+  <div class="hero-orb"></div>
+  <div class="hero-orb hero-orb-2"></div>
+  <div class="wrap hero-inner">
+    <div class="hero-credit" data-appear>
+      <span class="dot"></span>
+      by <a href="https://www.tiktok.com/@ryedz.id" target="_blank" rel="noreferrer">@ryedz.id</a>
+    </div>
+    <h1 data-appear class="d1">
+      Your media <span class="grad">workspace.</span>
+    </h1>
+    <p class="sub d2" data-appear>
+      Simpan video, foto, dan audio dari <strong>30+ platform</strong>.<br/>
+      Gratis, tanpa akun, tanpa batas.
+    </p>
+    <div class="hero-tagline d3" data-appear>NDRATIK v6.1 — All-in-One Media Downloader</div>
+  </div>
+
+  <div class="wrap">
+    <div class="console" id="unduh" data-appear>
+
+      <!-- R6: Platform tabs dinamis + scrollable -->
+      <div class="platform-tabs" role="tablist" aria-label="Pilih platform" id="platformTabs">
+        <button class="ptab active" data-platform="aio" role="tab" aria-selected="true">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>
+          <span>AIO</span>
+        </button>
+        <button class="ptab" data-platform="tiktok" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.05 2h3.24c.34 3.08 2.04 4.89 5.01 5.09v3.53c-1.87-.03-3.46-.62-4.99-1.58v6.83a6.44 6.44 0 1 1-7.32-6.33v3.55a2.97 2.97 0 1 0 3.58 2.86V2Z"/></svg>
+          <span>TikTok</span>
+        </button>
+        <button class="ptab" data-platform="instagram" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
+          <span>Instagram</span>
+        </button>
+        <button class="ptab" data-platform="youtube" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="currentColor"><rect x=".6" y="4" width="22.8" height="16" rx="5"/><path d="M10 8.2v7.6l6-3.8Z" style="fill:var(--knock, var(--surface))"/></svg>
+          <span>YouTube</span>
+        </button>
+        <button class="ptab more" id="morePlatformsBtn" type="button" aria-label="Platform lainnya">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+        </button>
+      </div>
+
+      <div class="input-row" id="inputRow">
+        <span class="input-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" x2="16" y1="12" y2="12"/></svg>
+        </span>
+        <input id="urlInput" type="text" inputmode="url" enterkeyhint="go" autocorrect="off" autocapitalize="none" spellcheck="false" autocomplete="off" maxlength="2048" placeholder="Tempel tautan di sini..." aria-label="Tautan media" />
+        <button type="button" class="paste-btn" id="pasteBtn">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+          Tempel
+        </button>
+      </div>
+
+      <!-- R6: indikator platform aktif -->
+      <div class="platform-active-indicator" id="platformActiveIndicator">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
+        <span id="platformActiveText">Platform aktif: AIO</span>
+      </div>
+
+      <div class="submit-row">
+        <button type="button" class="btn-primary ripple" id="submitBtn">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+          <span class="btn-text">Unduh</span>
+        </button>
+        <button type="button" class="btn-secondary" id="bulkBtn">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5H3"/><path d="M11 12H3"/><path d="M16 19H3"/><path d="M18 9v6"/><path d="M21 12h-6"/></svg>
+          Banyak tautan
+        </button>
+      </div>
+
+      <div class="feedback" id="feedback" role="status" aria-live="polite">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/></svg>
+        <span id="feedbackText">Deteksi platform otomatis — tempel tautan apa saja</span>
+      </div>
+    </div>
+
+    <!-- RESULT PANEL -->
+    <div class="result-panel" id="resultPanel" aria-live="polite">
+      <div class="result-head">
+        <img class="result-thumb" id="resultThumb" alt="Thumbnail" loading="lazy" />
+        <div class="result-info">
+          <div class="result-title" id="resultTitle">—</div>
+          <div class="result-meta" id="resultMeta"></div>
+        </div>
+      </div>
+      <div class="formats-title">Pilih format</div>
+      <div class="format-list" id="formatList"></div>
+      <div class="result-actions">
+        <button id="resultClose">Tutup</button>
+        <button id="resultRetry">Coba lagi</button>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ============================================================
+     PLATFORM STRIP
+     ============================================================ -->
+<div class="platform-strip" data-appear>
+  <div class="strip-track" id="stripTrack"></div>
+</div>
+
+<!-- ============================================================
+     FEATURES
+     ============================================================ -->
+<section id="fitur">
+  <div class="wrap">
+    <div class="section-head" data-appear>
+      <span class="kicker">Keunggulan</span>
+      <h2>Satu tempat, <em>semua media.</em></h2>
+      <p>Semua yang kamu butuhkan untuk menyimpan media dari internet, dalam satu workspace.</p>
+    </div>
+    <div class="feature-grid">
+      <div class="feature-card" data-appear>
+        <div class="feature-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+        </div>
+        <h3>Deteksi otomatis</h3>
+        <p>AIO mengenali sumber tautan tanpa perlu pindah tab manual.</p>
+      </div>
+      <div class="feature-card d1" data-appear>
+        <div class="feature-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z"/><path d="M12 17v4"/><path d="M8 21h8"/><rect x="2" y="3" width="20" height="14" rx="2"/></svg>
+        </div>
+        <h3>Kualitas video</h3>
+        <p>Bandingkan resolusi tersedia sebelum menyimpan video.</p>
+      </div>
+      <div class="feature-card d2" data-appear>
+        <div class="feature-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+        </div>
+        <h3>Galeri geser</h3>
+        <p>Geser untuk memilih satu foto atau simpan karusel penuh.</p>
+      </div>
+      <div class="feature-card d3" data-appear>
+        <div class="feature-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5H3"/><path d="M11 12H3"/><path d="M11 19H3"/><path d="M21 16V5"/><circle cx="18" cy="16" r="3"/></svg>
+        </div>
+        <h3>Audio & sampul</h3>
+        <p>Ekstrak audio TikTok atau pilih lagu dan sampul dari Spotify.</p>
+      </div>
+      <div class="feature-card d4" data-appear>
+        <div class="feature-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+        </div>
+        <h3>Riwayat lokal</h3>
+        <p>Tandai favorit dan temukan lagi lewat pencarian di browser ini.</p>
+      </div>
+      <div class="feature-card d5" data-appear>
+        <div class="feature-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>
+        </div>
+        <h3>Banyak tautan</h3>
+        <p>Periksa hingga 8 tautan sekaligus dan pilih file tiap tautan.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     HOW IT WORKS / CARA PAKAI
+     ============================================================ -->
+<section id="cara-pakai">
+  <div class="wrap">
+    <div class="section-head" data-appear>
+      <span class="kicker">Cara pakai</span>
+      <h2>Tiga langkah <em>untuk mengunduh.</em></h2>
+    </div>
+    <div class="steps">
+      <div class="step" data-appear>
+        <div class="step-num">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          Langkah 01
+        </div>
+        <h3>Salin tautan</h3>
+        <p>Buka konten publik yang ingin kamu simpan.</p>
+        <ul>
+          <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Pilih postingan atau lagu</li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Ketuk Bagikan</li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Pilih Salin tautan</li>
+        </ul>
+      </div>
+      <div class="step d1" data-appear>
+        <div class="step-num">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+          Langkah 02
+        </div>
+        <h3>Tempel di NDRATIK</h3>
+        <p>Tempel tautan di kolom unduhan. NDRATIK mengenali platformnya otomatis.</p>
+        <ul>
+          <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Periksa tab yang aktif</li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Tekan Unduh</li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Tunggu pilihan format</li>
+        </ul>
+      </div>
+      <div class="step d2" data-appear>
+        <div class="step-num">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+          Langkah 03
+        </div>
+        <h3>Simpan file</h3>
+        <p>Pilih format dan kualitas yang tersedia, lalu simpan ke perangkat.</p>
+        <ul>
+          <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Cek nama dan jenis file</li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Tekan Simpan</li>
+          <li><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Lihat folder Unduhan</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     PLATFORM EXPLORER (+ R9 badge fix via CSS)
+     ============================================================ -->
+<section id="platform">
+  <div class="wrap">
+    <div class="section-head" data-appear>
+      <span class="kicker">Platform</span>
+      <h2>Pilih <em>platform.</em></h2>
+      <p>Cari berdasarkan jenis file, lalu pilih platform untuk menempelkan tautannya.</p>
+    </div>
+    <div class="explorer-controls" data-appear>
+      <div class="search-box">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+        <input type="search" id="platformSearch" placeholder="Cari platform..." aria-label="Cari platform" />
+      </div>
+      <div class="filters" role="group" aria-label="Filter jenis media">
+        <button class="filter-btn active" data-filter="all">Semua</button>
+        <button class="filter-btn" data-filter="video">Video</button>
+        <button class="filter-btn" data-filter="foto">Foto</button>
+        <button class="filter-btn" data-filter="audio">Audio</button>
+      </div>
+    </div>
+    <div class="platform-grid" id="platformGrid" data-appear></div>
+    <div class="explorer-more">
+      <button class="btn-secondary" id="expandPlatforms">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        <span>Lihat semua platform</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     MEDIA PLAYGROUND (+ R7 custom audio player)
+     ============================================================ -->
+<section id="playground" class="playground">
+  <div class="wrap">
+    <div class="section-head" data-appear>
+      <span class="kicker">Contoh</span>
+      <h2>Coba unduh <em>tanpa tautan.</em></h2>
+      <p>Coba pemutar video dan audio, atau perbesar foto. Kamu bisa menyimpan ketiga file contoh ini.</p>
+    </div>
+    <div class="playground-tabs" data-appear>
+      <button class="pg-tab active" data-pg="video">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
+        Video
+      </button>
+      <button class="pg-tab" data-pg="foto">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+        Foto
+      </button>
+      <button class="pg-tab" data-pg="audio">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></svg>
+        Audio
+      </button>
+    </div>
+    <div class="playground-stage" data-appear>
+      <div class="pg-media" id="pgMedia"></div>
+      <div class="pg-info">
+        <div class="pg-info-text">
+          <strong id="pgTitle">—</strong>
+          <small id="pgMeta">—</small>
+        </div>
+        <button class="pg-save" id="pgSave">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+          Unduh contoh
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     TOOL LAB
+     ============================================================ -->
+<section id="toollab">
+  <div class="wrap">
+    <div class="section-head" data-appear>
+      <span class="kicker">Tool Lab</span>
+      <h2>Tools <em>tambahan.</em></h2>
+      <p>Kumpulan tools buatan admin yang bisa kamu pakai langsung di dalam NDRATIK.</p>
+    </div>
+    <div class="tool-grid" id="toolGrid" data-appear>
+      <div class="tool-skeleton"></div>
+      <div class="tool-skeleton"></div>
+      <div class="tool-skeleton"></div>
+    </div>
+    <div class="tool-lab-note" data-appear>
+      <strong>Admin?</strong> Upload HTML tool melalui panel admin (memerlukan backend).
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     FAQ
+     ============================================================ -->
+<section id="faq">
+  <div class="wrap">
+    <div class="section-head" data-appear>
+      <span class="kicker">FAQ</span>
+      <h2>Pertanyaan <em>umum.</em></h2>
+    </div>
+    <div class="faq-list" id="faqList" data-appear></div>
+  </div>
+</section>
+
+<!-- ============================================================
+     FOOTER
+     ============================================================ -->
+<footer>
+  <div class="wrap">
+    <div class="footer-in">
+      <div class="footer-brand">
+        <a class="brand" href="#top">
+          <span class="brand-logo"><img src="logo.svg" alt="" /></span>
+          <span class="brand-name">NDRATIK</span>
+        </a>
+        <p>Your media workspace. Simpan video, foto, dan audio dari 30+ platform — gratis, tanpa akun.</p>
+        <div class="footer-social">
+          <a href="https://www.tiktok.com/@ryedz.id" target="_blank" rel="noreferrer" aria-label="TikTok @ryedz.id">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.05 2h3.24c.34 3.08 2.04 4.89 5.01 5.09v3.53c-1.87-.03-3.46-.62-4.99-1.58v6.83a6.44 6.44 0 1 1-7.32-6.33v3.55a2.97 2.97 0 1 0 3.58 2.86V2Z"/></svg>
+          </a>
+          <a href="https://whatsapp.com/channel/0029Vb9BCmQ2UPBLwTJYFw1o" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp Channel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4.1 17a9.4 9.4 0 1 1 3.15 3.1L2.7 21.4Z" stroke-linejoin="round"/><path fill="currentColor" d="M8.8 6.9c.4 0 .6.2.8.6l1 2.2c.1.4-.2.7-.9 1.5a8 8 0 0 0 3.6 3.1l1-1.2c.2-.3.4-.3.8-.2l2 .97c.47.25.44.62.34 1.1-.26 1.17-1.6 2.04-2.94 1.9-3.4-.53-7.55-4.1-7.82-7.3 0-1.47.78-2.68 2.11-2.67Z"/></svg>
+          </a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4>Navigasi</h4>
+        <a href="#unduh">Unduh</a>
+        <a href="#cara-pakai">Cara Pakai</a>
+        <a href="#platform">Platform</a>
+        <a href="#playground">Contoh</a>
+        <a href="#toollab">Tool Lab</a>
+        <a href="#faq">FAQ</a>
+      </div>
+      <div class="footer-col">
+        <h4>Kreator</h4>
+        <a href="https://www.tiktok.com/@ryedz.id" target="_blank" rel="noreferrer">TikTok @ryedz.id</a>
+        <a href="https://whatsapp.com/channel/0029Vb9BCmQ2UPBLwTJYFw1o" target="_blank" rel="noopener noreferrer">WhatsApp Channel</a>
+        <a href="#" id="footerSettings">Pengaturan</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2025 <strong>NDRATIK v6.1</strong> — Dibuat oleh <strong>Mahendra</strong> (<a href="https://www.tiktok.com/@ryedz.id" target="_blank" rel="noreferrer" style="color:var(--accent)">@ryedz.id</a>)</span>
+      <span>Hormati hak cipta. Gunakan hanya untuk konten yang diizinkan.</span>
+    </div>
+  </div>
+</footer>
+<!-- ============================================================
+     QUICK DOCK (mobile bottom nav)
+     ============================================================ -->
+<div class="quick-dock" id="quickDock">
+  <div class="dock-items">
+    <button class="dock-item active" data-dock="home">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="dock-item" data-dock="tools">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <span>Tools</span>
+    </button>
+    <button class="dock-item" data-dock="history">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+      <span>History</span>
+    </button>
+    <button class="dock-item" data-dock="settings">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>
+      <span>Settings</span>
+    </button>
+  </div>
+</div>
+
+<!-- ============================================================
+     TOAST
+     ============================================================ -->
+<div class="toast-wrap" id="toastWrap" role="region" aria-live="polite" aria-label="Notifikasi"></div>
+
+<!-- ============================================================
+     MODAL: HISTORY
+     ============================================================ -->
+<div class="modal-backdrop" id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="historyTitle">Riwayat</h3>
+      <button class="modal-close" data-close="historyModal" aria-label="Tutup">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="search-box" style="max-width:100%;margin-bottom:12px">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+        <input type="search" id="historySearch" placeholder="Cari riwayat..." />
+      </div>
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MODAL: QUEUE
+     ============================================================ -->
+<div class="modal-backdrop" id="queueModal" role="dialog" aria-modal="true" aria-labelledby="queueTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="queueTitle">Antrean Unduhan</h3>
+      <button class="modal-close" data-close="queueModal" aria-label="Tutup">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="queueList"></div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MODAL: SETTINGS
+     ============================================================ -->
+<div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="settingsTitle">Pengaturan</h3>
+      <button class="modal-close" data-close="settingsModal" aria-label="Tutup">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="settings-row">
+        <div class="settings-info">
+          <strong>Tema gelap</strong>
+          <small>Nyaman di mata, hemat baterai</small>
+        </div>
+        <div class="toggle on" id="toggleTheme" role="switch" aria-checked="true" tabindex="0"></div>
+      </div>
+      <div class="settings-row">
+        <div class="settings-info">
+          <strong>Kurangi animasi</strong>
+          <small>Untuk perangkat lambat / aksesibilitas</small>
+        </div>
+        <div class="toggle" id="toggleReduced" role="switch" aria-checked="false" tabindex="0"></div>
+      </div>
+      <div class="settings-row">
+        <div class="settings-info">
+          <strong>Hapus riwayat</strong>
+          <small>Bersihkan semua riwayat lokal</small>
+        </div>
+        <button class="btn-secondary" id="clearHistoryBtn" style="padding:8px 14px;font-size:12px">Hapus</button>
+      </div>
+      <div class="settings-row">
+        <div class="settings-info">
+          <strong>Hapus antrean</strong>
+          <small>Bersihkan semua item antrean</small>
+        </div>
+        <button class="btn-secondary" id="clearQueueBtn" style="padding:8px 14px;font-size:12px">Hapus</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MODAL: ALL PLATFORMS
+     ============================================================ -->
+<div class="modal-backdrop" id="allPlatformsModal" role="dialog" aria-modal="true" aria-labelledby="allPlatformsTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="allPlatformsTitle">Semua Platform</h3>
+      <button class="modal-close" data-close="allPlatformsModal" aria-label="Tutup">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="platform-grid" id="allPlatformsGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MODAL: BULK LINKS
+     ============================================================ -->
+<div class="modal-backdrop" id="bulkModal" role="dialog" aria-modal="true" aria-labelledby="bulkTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="bulkTitle">Banyak Tautan</h3>
+      <button class="modal-close" data-close="bulkModal" aria-label="Tutup">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <textarea class="bulk-textarea" id="bulkTextarea" placeholder="Tempel satu tautan per baris (maks 8)"></textarea>
+      <div class="bulk-note">Satu tautan per baris. Maksimal 8 tautan.</div>
+      <button class="btn-primary" id="bulkSubmit" style="width:100%;margin-top:12px">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+        <span class="btn-text">Proses Semua</span>
+      </button>
+      <div class="bulk-progress" id="bulkProgress"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     MODAL: TOOL PREVIEW
+     ============================================================ -->
+<div class="modal-backdrop" id="toolModal" role="dialog" aria-modal="true" aria-labelledby="toolModalTitle">
+  <div class="modal" style="max-width:720px">
+    <div class="modal-head">
+      <h3 id="toolModalTitle">Tool</h3>
+      <button class="modal-close" data-close="toolModal" aria-label="Tutup">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="tool-iframe-wrap" id="toolIframeWrap"></div>
+    </div>
+  </div>
+</div>
+<script>
+/* ============================================================
+   NDRATIK v6.1 — Frontend Logic (Part 7: Core)
+   ============================================================ */
+
+/* ---------- API CONFIG ---------- */
+const NDRATIK_API = {
+  baseUrl: window.location.origin,
+  timeout: 20000,
+  endpoints: {
+    download: (platform) => `/api/download/${platform}`,
+    proxy: '/api/proxy',
+    tools: '/api/tools',
+    toolsDetail: (id) => `/api/tools/${encodeURIComponent(id)}`,
+    platforms: '/api/platforms',
+    health: '/api/health',
+    config: '/api/config',
+    apikeys: '/api/apikeys'
+  }
+};
+
+const CREATOR = {
+  tiktok: 'https://www.tiktok.com/@ryedz.id',
+  whatsapp: 'https://whatsapp.com/channel/0029Vb9BCmQ2UPBLwTJYFw1o'
+};
+
+/* ---------- DATA CONSTANTS ---------- */
+const PLATFORMS = [
+  { id:'tiktok', name:'TikTok', desc:'Video HD, audio, dan foto', types:['video','foto','audio'] },
+  { id:'instagram', name:'Instagram', desc:'Reels, foto, karusel', types:['video','foto'] },
+  { id:'youtube', name:'YouTube', desc:'Video MP4 dan audio', types:['video','audio'] },
+  { id:'facebook', name:'Facebook', desc:'Video publik dan Reels', types:['video'] },
+  { id:'spotify', name:'Spotify', desc:'Lagu dan sampul album', types:['audio','foto'] },
+  { id:'x', name:'X (Twitter)', desc:'Video dan gambar', types:['video','foto'] },
+  { id:'pinterest', name:'Pinterest', desc:'Foto dan video Pin', types:['foto','video'] },
+  { id:'threads', name:'Threads', desc:'Video dan foto publik', types:['video','foto'] },
+  { id:'reddit', name:'Reddit', desc:'Video dari postingan', types:['video'] },
+  { id:'soundcloud', name:'SoundCloud', desc:'Lagu publik MP3', types:['audio'] },
+  { id:'applemusic', name:'Apple Music', desc:'Lagu dan sampul', types:['audio','foto'] },
+  { id:'bilibili', name:'Bilibili', desc:'Video publik', types:['video'] },
+  { id:'douyin', name:'Douyin', desc:'Video, musik, galeri', types:['video','foto','audio'] },
+  { id:'rednote', name:'RedNote', desc:'Foto dan video', types:['foto','video'] },
+  { id:'bandcamp', name:'Bandcamp', desc:'Lagu dan sampul', types:['audio','foto'] },
+  { id:'pixiv', name:'Pixiv', desc:'Ilustrasi dan galeri', types:['foto','video'] },
+  { id:'terabox', name:'TeraBox', desc:'Media tautan publik', types:['video','foto','audio'] },
+  { id:'capcut', name:'CapCut', desc:'Video pratinjau', types:['video','foto'] },
+  { id:'snackvideo', name:'SnackVideo', desc:'Video publik', types:['video','foto'] },
+  { id:'videy', name:'Videy', desc:'Video dari tautan', types:['video'] },
+  { id:'uc', name:'UC Drive', desc:'Media berbagi publik', types:['foto','video','audio'] },
+  { id:'shopee', name:'Shopee', desc:'Foto dan video produk', types:['foto','video'] },
+  { id:'lazada', name:'Lazada', desc:'Foto dan video produk', types:['foto','video'] },
+  { id:'tokopedia', name:'Tokopedia', desc:'Foto dan video produk', types:['foto','video'] },
+  { id:'linkedin', name:'LinkedIn', desc:'Media postingan publik', types:['video','foto'] },
+  { id:'pixeldrain', name:'Pixeldrain', desc:'Video, foto, audio', types:['video','foto','audio'] }
+];
+
+const FAQS = [
+  { q:'Apakah NDRATIK gratis?', a:'Ya, NDRATIK gratis digunakan tanpa perlu akun. Tidak ada biaya tersembunyi.' },
+  { q:'Platform apa saja yang didukung?', a:'NDRATIK mendukung 26+ platform termasuk TikTok, Instagram, YouTube, Facebook, Spotify, X, dan masih banyak lagi.' },
+  { q:'Apakah aman digunakan?', a:'Ya. NDRATIK tidak menyimpan data pribadi. Semua riwayat disimpan lokal di browser kamu.' },
+  { q:'Kenapa unduhan gagal?', a:'Kemungkinan konten bersifat privat, dihapus, atau platform memblokir akses. Coba tautan lain atau hubungi admin.' },
+  { q:'Apakah bisa unduh banyak sekaligus?', a:'Bisa. Gunakan tombol "Banyak tautan" untuk memproses hingga 8 tautan sekaligus.' },
+  { q:'Apakah ada aplikasi Android?', a:'NDRATIK adalah PWA — kamu bisa install ke layar utama lewat menu browser "Add to Home Screen".' },
+  { q:'Bagaimana cara melaporkan bug?', a:'Hubungi kreator melalui TikTok @ryedz.id atau WhatsApp Channel yang tertera di footer.' },
+  { q:'Apakah NDRATIK menyimpan file di server?', a:'Tidak. File diproses langsung dari sumber dan dikirim ke perangkat kamu.' }
+];
+
+/* Default playground samples — bisa di-override dari admin config */
+let PLAYGROUND_SAMPLES = {
+  video: {
+    title: 'Contoh Video — Big Buck Bunny',
+    meta: 'MP4 · 720p · Stream publik',
+    url: 'https://www.w3schools.com/html/mov_bbb.mp4',
+    fallbackUrl: 'https://media.w3.org/2010/05/sintel/trailer.mp4',
+    fallbackUrl2: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+    type: 'video'
+  },
+  foto: {
+    title: 'Contoh Foto — Mountain',
+    meta: 'JPG · 1920x1080',
+    url: 'https://picsum.photos/seed/ndratik-sample/1920/1080',
+    fallbackUrl: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1920&auto=format&fit=crop',
+    type: 'image'
+  },
+  audio: {
+    title: 'Contoh Audio — Sound Helix',
+    meta: 'MP3 · 320 kbps',
+    url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
+    fallbackUrl: 'https://www.w3schools.com/html/horse.mp3',
+    type: 'audio'
+  }
+};
+
+/* FAB menu items (R1-R5) */
+const DIAL_ITEMS = [
+  { id:'unduh',       label:'Unduh',     icon:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>' },
+  { id:'cara-pakai',  label:'Cara',      icon:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>' },
+  { id:'platform',    label:'Platform',  icon:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>' },
+  { id:'playground',  label:'Contoh',    icon:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>' },
+  { id:'toollab',     label:'Tools',     icon:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>' },
+  { id:'faq',         label:'FAQ',       icon:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>' },
+  { id:'history',     label:'Riwayat',   icon:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>' },
+  { id:'queue',       label:'Antrean',   icon:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg>' },
+  { id:'settings',    label:'Setting',   icon:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>' }
+];
+
+/* ---------- STATE ---------- */
+let currentPlatform = 'aio';
+let currentResult = null;
+let currentPlayground = 'video';
+let currentFilter = 'all';
+let currentSearch = '';
+let showAllPlatforms = false;
+let adminTools = [];
+let adminConfig = {};
+let playgroundRetryCount = 0;
+let audioPlayerInstance = null;
+let lastSamples = '';
+
+/* ---------- SAFE STORAGE ---------- */
+function safeParse(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed ?? fallback;
+  } catch (e) { return fallback; }
+}
+function safeSet(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (e) { return false; }
+}
+let historyData = safeParse('ndratik.history', []);
+let queueData = safeParse('ndratik.queue', []);
+let prefs = safeParse('ndratik.prefs', {});
+
+/* ---------- UTILS ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+
+function esc(str) {
+  return String(str ?? '').replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+function debounce(fn, ms = 200) {
+  let t;
+  return (...args) => {
+    clearTimeout(t);
+    t = setTimeout(() => fn(...args), ms);
+  };
+}
+function fmtBytes(b) {
+  if (!b || b === 0) return '';
+  if (b < 1024) return b + ' B';
+  if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+  if (b < 1024 * 1024 * 1024) return (b / 1024 / 1024).toFixed(1) + ' MB';
+  return (b / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+}
+function fmtDuration(sec) {
+  if (!sec) return '0:00';
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+function timeAgo(ts) {
+  const d = Date.now() - ts;
+  const m = Math.floor(d / 60000);
+  if (m < 1) return 'baru saja';
+  if (m < 60) return m + ' menit lalu';
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + ' jam lalu';
+  const days = Math.floor(h / 24);
+  if (days < 30) return days + ' hari lalu';
+  return new Date(ts).toLocaleDateString('id-ID');
+}
+function sanitizeFilename(s) {
+  return String(s).replace(/[^\w\s\-]/g, '').trim().slice(0, 60) || 'ndratik';
+}
+function guessExt(format) {
+  const t = (format.type || '').toLowerCase();
+  if (t.includes('audio/mpeg')) return '.mp3';
+  if (t.includes('audio')) return '.m4a';
+  if (t.includes('image/jpeg')) return '.jpg';
+  if (t.includes('image/png')) return '.png';
+  if (t.includes('video')) return '.mp4';
+  return '';
+}
+function isHttpUrl(s) {
+  return typeof s === 'string' && /^https?:\/\//i.test(s);
+}
+
+/* ---------- PLATFORM ICON (R9 FIXED — tidak hilang di dark mode) ---------- */
+function platformIcon(id) {
+  const icons = {
+    tiktok: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.05 2h3.24c.34 3.08 2.04 4.89 5.01 5.09v3.53c-1.87-.03-3.46-.62-4.99-1.58v6.83a6.44 6.44 0 1 1-7.32-6.33v3.55a2.97 2.97 0 1 0 3.58 2.86V2Z"/></svg>',
+    instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
+    youtube: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x=".6" y="4" width="22.8" height="16" rx="5"/><path d="M10 8.2v7.6l6-3.8Z" fill="var(--knock, var(--surface))"/></svg>',
+    facebook: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="11"/><path d="M14 23v-8.5h2.89l.45-3.3H14V9.15c0-.94.31-1.65 1.7-1.65h1.84V4.6c-.46-.08-1.47-.17-2.65-.17-2.77 0-4.64 1.69-4.64 4.74v2.03H7.21v3.3h3.04V23a12 12 0 0 0 3.75 0Z" fill="var(--knock, var(--surface))"/></svg>',
+    spotify: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="11"/><g fill="none" stroke="var(--knock, var(--surface))" stroke-linecap="round"><path d="M5 8.7C9 7.4 15 7.7 19 10" stroke-width="2.15"/><path d="M6 12c3.6-1.1 8.1-.8 11.8 1.3" stroke-width="1.8"/><path d="M6.9 15.3a13 13 0 0 1 9.8 1.1" stroke-width="1.52"/></g></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 2h6.14l5.18 7.17L19.5 2h2.19l-7.4 8.54L22.57 22h-6.13l-5.63-7.82L4.05 22h-2.2l8-9.18Zm3.14 1.7L17.3 20.32h2.2L7.32 3.7Z"/></svg>',
+    pinterest: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="11"/><text x="12" y="16" text-anchor="middle" font-size="12" font-weight="700" fill="var(--knock, var(--surface))" font-family="Inter, sans-serif">P</text></svg>',
+    threads: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="11"/><text x="12" y="16" text-anchor="middle" font-size="12" font-weight="700" fill="var(--knock, var(--surface))" font-family="Inter, sans-serif">@</text></svg>',
+    reddit: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="11"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="700" fill="var(--knock, var(--surface))" font-family="Inter, sans-serif">r/</text></svg>',
+    soundcloud: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="11"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="700" fill="var(--knock, var(--surface))" font-family="Inter, sans-serif">SC</text></svg>',
+    applemusic: '<svg viewBox="0 0 24 24" fill="currentColor"><rect width="22" height="22" x="1" y="1" rx="5.5"/><path d="M9 7.5 18 5v11a2.8 2.4-16 1 1-1.4-2V8.4l-6.2 1.5v8A2.8 2.4-16 1 1 9 15.5z" fill="var(--knock, var(--surface))"/></svg>',
+    bilibili: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><rect x="2" y="6" width="20" height="15" rx="4"/><path d="M6 2l4 4m8-4-4 4m-6 6v3m8-3v3"/></svg>',
+    douyin: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.05 2h3.24c.34 3.08 2.04 4.89 5.01 5.09v3.53c-1.87-.03-3.46-.62-4.99-1.58v6.83a6.44 6.44 0 1 1-7.32-6.33v3.55a2.97 2.97 0 1 0 3.58 2.86V2Z"/></svg>',
+    rednote: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="1" y="1" width="22" height="22" rx="6"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="700" fill="var(--knock, var(--surface))" font-family="Inter, sans-serif">RN</text></svg>',
+    bandcamp: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M.4 18.5 7.2 5.5H24l-6.8 13Z"/></svg>',
+    pixiv: '<svg viewBox="0 0 24 24" fill="currentColor"><rect width="22" height="22" x="1" y="1" rx="6"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="700" fill="var(--knock, var(--surface))" font-family="Inter, sans-serif">Px</text></svg>',
+    terabox: '<svg viewBox="0 0 24 24" fill="currentColor"><g><path d="M3 3h11a7 7 0 010 14h-2v-5h2a2 2 0 000-4H3Z"/><rect x="3" y="10" width="7" height="12" rx="2"/></g></svg>',
+    capcut: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M2 5h17q2 0 2 2v10q0 2-2 2H3l19-16M2 3l20 18M3 6v12"/></svg>',
+    snackvideo: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="11"/><path d="M18 6A8.5 8.5 0 1 0 18 18" fill="none" stroke="var(--knock, var(--surface))" stroke-width="3.1" stroke-linecap="round"/><path d="M10 7v10l8-5Z" fill="var(--knock, var(--surface))"/></svg>',
+    videy: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="1" y="3" width="22" height="18" rx="5"/><path d="M9 7v10l8-5Z" fill="var(--knock, var(--surface))"/></svg>',
+    uc: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 20a5.3 5.3 0 0 1-.9-10.5A7 7 0 0 1 18.9 9 5.6 5.6 0 0 1 18 20Z"/></svg>',
+    shopee: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 7h18l-1 13q0 2-2 2H6q-2 0-2-2Z"/><path d="M8 8V6a4 4 0 0 1 8 0v2" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>',
+    lazada: '<svg viewBox="0 0 24 24" fill="currentColor"><g><path d="M1 6 6 3l6 3 6-3 5 3-11 7Z"/><path d="m1 6 11 6v10L1 16Z" opacity=".8"/><path d="m23 6-11 6v10l11-6Z" opacity=".6"/></g></svg>',
+    tokopedia: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="11"/><text x="12" y="16" text-anchor="middle" font-size="12" font-weight="700" fill="var(--knock, var(--surface))" font-family="Inter, sans-serif">T</text></svg>',
+    linkedin: '<svg viewBox="0 0 24 24" fill="currentColor"><rect width="22" height="22" x="1" y="1" rx="5"/><text x="12" y="17" text-anchor="middle" font-size="14" font-weight="700" fill="var(--knock, var(--surface))" font-family="Inter, sans-serif">in</text></svg>',
+    pixeldrain: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="11"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="var(--knock, var(--surface))" font-family="Inter, sans-serif">Px</text></svg>',
+    aio: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>'
+  };
+  return icons[id] || '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>';
+}
+
+/* ---------- TOAST ---------- */
+const TOAST_ICONS = {
+  ok: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  err: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>',
+  warn: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+};
+function toast(msg, type = 'ok') {
+  const wrap = $('#toastWrap');
+  if (!wrap) return;
+  while (wrap.children.length >= 4) wrap.removeChild(wrap.firstChild);
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.innerHTML = TOAST_ICONS[type] + '<span>' + esc(msg) + '</span>';
+  wrap.appendChild(el);
+  setTimeout(() => {
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 300);
+  }, 3200);
+}
+
+/* ---------- FEEDBACK ---------- */
+function setFeedback(msg, type = 'info') {
+  const el = $('#feedback');
+  const text = $('#feedbackText');
+  if (!el || !text) return;
+  el.classList.remove('ok', 'err', 'warn');
+  if (type !== 'info' && type !== 'loading') el.classList.add(type);
+  const iconEl = el.querySelector('svg');
+  let spinner = el.querySelector('.spinner');
+  if (type === 'loading') {
+    if (iconEl) iconEl.style.display = 'none';
+    if (!spinner) {
+      spinner = document.createElement('span');
+      spinner.className = 'spinner';
+      el.insertBefore(spinner, text);
+    }
+  } else {
+    if (spinner) spinner.remove();
+    if (iconEl) iconEl.style.display = '';
+  }
+  text.textContent = msg;
+}
+
+/* ---------- API FETCH WITH TIMEOUT ---------- */
+async function apiFetch(url, options = {}) {
+  const ctrl = new AbortController();
+  const timeout = setTimeout(() => ctrl.abort(), NDRATIK_API.timeout);
+  try {
+    const res = await fetch(url, { ...options, signal: ctrl.signal });
+    clearTimeout(timeout);
+    if (!res.ok) {
+      let err = 'HTTP ' + res.status;
+      try {
+        const j = await res.json();
+        err = j.error || err;
+      } catch (e) {}
+      throw new Error(err);
+    }
+    return await res.json();
+  } catch (e) {
+    clearTimeout(timeout);
+    if (e.name === 'AbortError') throw new Error('Request timeout — server terlalu lama');
+    throw e;
+  }
+}
+
+/* ---------- DETECT PLATFORM (via hostname) ---------- */
+function detectPlatform(url) {
+  try {
+    const host = new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+    if (/(^|\.)tiktok\.com$/.test(host) || host === 'vm.tiktok.com' || host === 'vt.tiktok.com') return 'tiktok';
+    if (/(^|\.)instagram\.com$/.test(host) || host === 'instagr.am') return 'instagram';
+    if (/(^|\.)youtube\.com$/.test(host) || host === 'youtu.be') return 'youtube';
+    if (/(^|\.)facebook\.com$/.test(host) || host === 'fb.watch' || host === 'fb.com') return 'facebook';
+    if (/(^|\.)spotify\.com$/.test(host) || host === 'spoti.fi') return 'spotify';
+    if (/(^|\.)(twitter|x)\.com$/.test(host) || host === 't.co') return 'x';
+    if (/(^|\.)pinterest\.com$/.test(host) || host === 'pin.it') return 'pinterest';
+    if (/(^|\.)threads\.(net|com)$/.test(host)) return 'threads';
+    if (/(^|\.)reddit\.com$/.test(host) || host === 'redd.it') return 'reddit';
+    if (/(^|\.)soundcloud\.com$/.test(host)) return 'soundcloud';
+    if (/(^|\.)music\.apple\.com$/.test(host)) return 'applemusic';
+    if (/(^|\.)bilibili\.com$/.test(host) || host === 'b23.tv') return 'bilibili';
+    if (/(^|\.)douyin\.com$/.test(host)) return 'douyin';
+    if (/(^|\.)xiaohongshu\.com$/.test(host) || host === 'xhslink.com') return 'rednote';
+    if (/(^|\.)bandcamp\.com$/.test(host)) return 'bandcamp';
+    if (/(^|\.)pixiv\.net$/.test(host)) return 'pixiv';
+    if (/(^|\.)terabox\.com$/.test(host)) return 'terabox';
+    if (/(^|\.)capcut\.com$/.test(host)) return 'capcut';
+    if (/(^|\.)snackvideo\.com$/.test(host)) return 'snackvideo';
+    if (/(^|\.)videy\.co$/.test(host)) return 'videy';
+    if (/(^|\.)drive\.uc\.cn$/.test(host)) return 'uc';
+    if (/(^|\.)shopee\.(co|com)$/.test(host)) return 'shopee';
+    if (/(^|\.)lazada\.(co|com)$/.test(host)) return 'lazada';
+    if (/(^|\.)tokopedia\.com$/.test(host)) return 'tokopedia';
+    if (/(^|\.)linkedin\.com$/.test(host)) return 'linkedin';
+    if (/(^|\.)pixeldrain\.com$/.test(host)) return 'pixeldrain';
+    return null;
+  } catch (e) { return null; }
+}
+
+/* ---------- THEME ---------- */
+function applyTheme(mode) {
+  document.documentElement.dataset.mode = mode;
+  try { localStorage.setItem('ndratik.theme', mode); } catch (e) {}
+  const meta = document.getElementById('themeColorMeta');
+  if (meta) meta.content = mode === 'light' ? '#f7f7f9' : '#08090B';
+  const toggle = $('#toggleTheme');
+  if (toggle) {
+    toggle.classList.toggle('on', mode === 'dark');
+    toggle.setAttribute('aria-checked', String(mode === 'dark'));
+  }
+}
+function toggleTheme() {
+  const cur = document.documentElement.dataset.mode;
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+}
+
+/* ---------- MODAL HELPERS ---------- */
+function openModal(id) {
+  const m = document.getElementById(id);
+  if (!m) return;
+  m.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+  const m = document.getElementById(id);
+  if (!m) return;
+  m.classList.remove('open');
+  document.body.style.overflow = '';
+  $$('.dock-item').forEach(x => x.classList.toggle('active', x.dataset.dock === 'home'));
+}
+/* ============================================================
+   NDRATIK v6.1 — Frontend Logic (Part 8: Renderers)
+   ============================================================ */
+
+/* ---------- RENDER PLATFORMS ---------- */
+function renderPlatforms() {
+  const grid = $('#platformGrid');
+  if (!grid) return;
+
+  const filtered = PLATFORMS.filter(p => {
+    if (currentFilter !== 'all' && !p.types.includes(currentFilter)) return false;
+    if (currentSearch && !p.name.toLowerCase().includes(currentSearch.toLowerCase())) return false;
+    return true;
+  });
+
+  const visible = showAllPlatforms ? filtered : filtered.slice(0, 8);
+
+  if (!visible.length) {
+    grid.innerHTML = '<div class="explorer-empty">Tidak ada platform yang cocok dengan pencarianmu.</div>';
+    return;
+  }
+
+  grid.innerHTML = visible.map(p => `
+    <div class="platform-card" data-platform="${esc(p.id)}" role="button" tabindex="0">
+      <div class="platform-badge">${platformIcon(p.id)}</div>
+      <div class="platform-info">
+        <div class="platform-name">${esc(p.name)}</div>
+        <div class="platform-desc">${esc(p.desc)}</div>
+      </div>
+      <div class="platform-types">
+        ${p.types.map(t => {
+          if (t === 'video') return '<span title="Video"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg></span>';
+          if (t === 'foto') return '<span title="Foto"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></span>';
+          if (t === 'audio') return '<span title="Audio"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>';
+          return '';
+        }).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  grid.querySelectorAll('.platform-card').forEach(card => {
+    const handler = () => selectPlatform(card.dataset.platform);
+    card.addEventListener('click', handler);
+    card.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        handler();
+      }
+    });
+  });
+
+  const expandBtn = $('#expandPlatforms');
+  if (expandBtn) {
+    expandBtn.style.display = (filtered.length > 8) ? 'flex' : 'none';
+    const span = expandBtn.querySelector('span');
+    if (span) span.textContent = showAllPlatforms ? 'Tampilkan lebih sedikit' : 'Lihat semua platform';
+  }
+}
+
+/* ---------- R6: SYNC ACTIVE TAB + PIN ---------- */
+const MAIN_TABS = ['aio', 'tiktok', 'instagram', 'youtube'];
+const PIN_SVG = '<svg class="pin-mark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 2h8v2l-1 1v5l3 3v2h-5v6l-1 2-1-2v-6H6v-2l3-3V5L8 4z"/></svg>';
+let pinnedPlatform = safeParse('ndratik.pin', null);
+
+function renderPinnedTab() {
+  const tabs = $('#platformTabs');
+  const old = tabs.querySelector('.ptab.pinned');
+  if (old) old.remove();
+  const p = PLATFORMS.find(x => x.id === pinnedPlatform);
+  if (!p || MAIN_TABS.includes(p.id)) return;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'ptab pinned';
+  b.dataset.platform = p.id;
+  b.setAttribute('role', 'tab');
+  b.innerHTML = `${platformIcon(p.id)}<span>${esc(p.name)}</span>${PIN_SVG}`;
+  b.addEventListener('click', () => selectPlatform(p.id));
+  tabs.querySelector('[data-platform="aio"]').after(b);
+}
+
+function syncActiveTab(id) {
+  const tabs = $('#platformTabs');
+  if (!tabs) return;
+  if (!MAIN_TABS.includes(id)) {
+    pinnedPlatform = id;
+    safeSet('ndratik.pin', id);
+  }
+  renderPinnedTab();
+  tabs.querySelectorAll('.ptab[data-platform]').forEach(t => {
+    const active = t.dataset.platform === id;
+    t.classList.toggle('active', active);
+    t.setAttribute('aria-selected', String(active));
+  });
+  const el = tabs.querySelector('.ptab.active');
+  /* geser baris tab saja, supaya scroll halaman tidak ikut terganggu */
+  if (el) tabs.scrollTo({ left: el.offsetLeft - (tabs.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' });
+}
+
+/* ---------- R6: UPDATE INDIKATOR PLATFORM AKTIF ---------- */
+function updatePlatformIndicator(id) {
+  const ind = $('#platformActiveIndicator');
+  const txt = $('#platformActiveText');
+  if (!ind || !txt) return;
+
+  if (id === 'aio') {
+    ind.classList.remove('show');
+    return;
+  }
+
+  const p = PLATFORMS.find(x => x.id === id);
+  const name = p ? p.name : id;
+  txt.textContent = 'Platform aktif: ' + name;
+  ind.classList.add('show');
+}
+
+/* ---------- SELECT PLATFORM ---------- */
+function selectPlatform(id) {
+  currentPlatform = id;
+
+  /* R6: sinkronkan tab & indikator */
+  syncActiveTab(id);
+  updatePlatformIndicator(id);
+
+  const p = PLATFORMS.find(x => x.id === id);
+  if (p) toast(`Platform: ${p.name}`, 'ok');
+
+  const unduh = $('#unduh');
+  if (unduh) unduh.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  setTimeout(() => {
+    const inp = $('#urlInput');
+    if (inp) inp.focus();
+  }, 400);
+}
+
+/* ---------- RENDER STRIP ---------- */
+function renderStrip() {
+  const track = $('#stripTrack');
+  if (!track) return;
+  const items = PLATFORMS.slice(0, 16).map(p => `
+    <div class="strip-item">${platformIcon(p.id)}<span>${esc(p.name)}</span></div>
+  `).join('');
+  track.innerHTML = items + items;
+}
+
+/* ---------- RENDER FAQ ---------- */
+function renderFaq() {
+  const list = $('#faqList');
+  if (!list) return;
+
+  list.innerHTML = FAQS.map((f, i) => `
+    <div class="faq-item" data-faq="${i}">
+      <button class="faq-q" aria-expanded="false">
+        <span>${esc(f.q)}</span>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="faq-a"><div class="faq-a-inner">${esc(f.a)}</div></div>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('.faq-q').forEach(q => {
+    q.addEventListener('click', () => {
+      const item = q.closest('.faq-item');
+      const open = item.classList.contains('open');
+
+      list.querySelectorAll('.faq-item').forEach(i => {
+        i.classList.remove('open');
+        const qq = i.querySelector('.faq-q');
+        if (qq) qq.setAttribute('aria-expanded', 'false');
+        const aa = i.querySelector('.faq-a');
+        if (aa) aa.style.maxHeight = '0';
+      });
+
+      if (!open) {
+        item.classList.add('open');
+        q.setAttribute('aria-expanded', 'true');
+        const inner = item.querySelector('.faq-a-inner');
+        const aa = item.querySelector('.faq-a');
+        if (inner && aa) aa.style.maxHeight = inner.scrollHeight + 'px';
+      }
+    });
+  });
+}
+
+/* ---------- RENDER MOBILE FAB MENU (R1-R5) ---------- */
+function renderMobileDial() {
+  const list = $('#rotaryMenuList');
+  if (!list) return;
+
+  list.innerHTML = DIAL_ITEMS.map(it => `
+    <button class="menu-chip" style="--i:${DIAL_ITEMS.indexOf(it)}" data-dial="${esc(it.id)}">
+      ${it.icon}
+      <span>${esc(it.label)}</span>
+    </button>
+  `).join('');
+
+  const handleDial = (target) => {
+    closeMobileDial();
+    if (target === 'history') {
+      renderHistory();
+      openModal('historyModal');
+      return;
+    }
+    if (target === 'queue') {
+      renderQueue();
+      openModal('queueModal');
+      return;
+    }
+    if (target === 'settings') {
+      loadPrefsUI();
+      openModal('settingsModal');
+      return;
+    }
+    const el = document.getElementById(target);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  list.querySelectorAll('.menu-chip').forEach(btn => {
+    btn.addEventListener('click', () => handleDial(btn.dataset.dial));
+  });
+}
+
+function openMobileDial() {
+  const dial = $('#mobileMenu');
+  const btn = $('#menuBtn');
+  if (!dial) return;
+  /* tempelkan panel tepat di atas tombol + */
+  if (btn) {
+    const r = btn.getBoundingClientRect();
+    const a = $('#dialAnchor');
+    a.style.top = (r.top + r.height / 2 - 28) + 'px';
+    a.style.right = (document.documentElement.clientWidth - r.right - (56 - r.width) / 2) + 'px';
+  }
+  dial.classList.add('open');
+  if (btn) {
+    btn.classList.add('active');
+    btn.setAttribute('aria-expanded', 'true');
+  }
+  document.body.style.overflow = 'hidden';
+}
+
+function closeMobileDial() {
+  const dial = $('#mobileMenu');
+  const btn = $('#menuBtn');
+  if (!dial) return;
+  dial.classList.remove('open');
+  if (btn) {
+    btn.classList.remove('active');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+  document.body.style.overflow = '';
+}
+
+function toggleMobileDial() {
+  const dial = $('#mobileMenu');
+  if (!dial) return;
+  if (dial.classList.contains('open')) closeMobileDial();
+  else openMobileDial();
+}
+
+/* ---------- RENDER PLAYGROUND (+ R7 custom audio player) ---------- */
+function renderPlayground() {
+  const media = $('#pgMedia');
+  const title = $('#pgTitle');
+  const meta = $('#pgMeta');
+  if (!media) return;
+
+  /* Destroy audio player lama jika ada */
+  if (audioPlayerInstance && typeof audioPlayerInstance.destroy === 'function') {
+    audioPlayerInstance.destroy();
+    audioPlayerInstance = null;
+  }
+
+  const sample = PLAYGROUND_SAMPLES[currentPlayground];
+  if (!sample) return;
+
+  media.innerHTML = '<div class="pg-skeleton"></div>';
+  if (title) title.textContent = sample.title;
+  if (meta) meta.textContent = sample.meta;
+
+  setTimeout(() => {
+    media.innerHTML = '';
+
+    const build = (src) => {
+      if (sample.type === 'video') {
+        const v = document.createElement('video');
+        v.src = src;
+        v.controls = true;
+        v.preload = 'metadata';
+        v.playsInline = true;
+        v.style.cssText = 'width:100%;background:#000;border-radius:14px;display:block';
+        return v;
+      }
+      if (sample.type === 'image') {
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = sample.title;
+        img.loading = 'lazy';
+        img.style.borderRadius = '14px';
+        return img;
+      }
+      /* R7: Audio — pakai custom player builder */
+      return buildAudioPlayer(src, sample);
+    };
+
+    const urls = [sample.url, sample.fallbackUrl, sample.fallbackUrl2].filter(Boolean);
+    let idx = 0;
+    const el = build(urls[0]);
+
+    /* Kalau audio, element adalah wrapper custom, cari <audio> dalamnya untuk error handling */
+    const isAudio = sample.type === 'audio';
+
+    const showRetry = (msg) => {
+      media.innerHTML = `
+        <div class="pg-error">
+          <div>
+            <p>${esc(msg)}</p>
+            <button class="pg-retry-btn" id="pgRetryBtn">Coba lagi</button>
+          </div>
+        </div>
+      `;
+      const btn = document.getElementById('pgRetryBtn');
+      if (btn) btn.addEventListener('click', () => {
+        playgroundRetryCount++;
+        if (playgroundRetryCount > 3) {
+          toast('Semua sumber gagal. Cek koneksi internet.', 'err');
+          return;
+        }
+        renderPlayground();
+      });
+    };
+
+    const tryNext = () => {
+      idx++;
+      if (idx < urls.length) {
+        console.warn('[playground] gagal, coba URL berikutnya:', urls[idx]);
+        const audioEl = isAudio ? el.querySelector('audio') : el;
+        if (audioEl) audioEl.src = urls[idx];
+      } else {
+        showRetry('Semua sumber contoh gagal dimuat');
+      }
+    };
+
+    if (isAudio) {
+      const audioEl = el.querySelector('audio');
+      if (audioEl) audioEl.addEventListener('error', tryNext, true);
+    } else {
+      el.addEventListener('error', tryNext, true);
+    }
+
+    if (sample.type === 'video') {
+      const timer = setTimeout(() => {
+        if (el.readyState === 0 && idx < urls.length - 1) {
+          console.warn('[playground] video timeout, coba fallback');
+          tryNext();
+        }
+      }, 5000);
+      el.addEventListener('loadedmetadata', () => clearTimeout(timer), { once: true });
+    }
+
+    media.appendChild(el);
+  }, 250);
+}
+
+/* ---------- R7: CUSTOM AUDIO PLAYER BUILDER ---------- */
+function buildAudioPlayer(src, sample) {
+  /* Wrapper */
+  const wrapper = document.createElement('div');
+  wrapper.className = 'audio-player-custom';
+  wrapper.innerHTML = `
+    <div class="audio-visualizer" aria-hidden="true">
+      ${Array.from({ length: 12 }).map(() => '<div class="bar"></div>').join('')}
+    </div>
+    <div class="audio-controls">
+      <button class="audio-play-btn" type="button" aria-label="Play">
+        <svg class="icon-play" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        <svg class="icon-pause" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+      </button>
+      <div class="audio-time current">0:00</div>
+      <div class="audio-progress" role="slider" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="audio-progress-fill"></div>
+      </div>
+      <div class="audio-time total">0:00</div>
+      <div class="audio-volume-wrap">
+        <button class="audio-volume-btn" type="button" aria-label="Volume">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </button>
+        <div class="audio-volume-slider">
+          <div class="audio-volume-fill" style="width:100%"></div>
+        </div>
+      </div>
+    </div>
+    <audio preload="metadata" src="${esc(src)}" style="display:none"></audio>
+  `;
+
+  /* Refs */
+  const audio = wrapper.querySelector('audio');
+  const playBtn = wrapper.querySelector('.audio-play-btn');
+  const iconPlay = wrapper.querySelector('.icon-play');
+  const iconPause = wrapper.querySelector('.icon-pause');
+  const progress = wrapper.querySelector('.audio-progress');
+  const progressFill = wrapper.querySelector('.audio-progress-fill');
+  const timeCurrent = wrapper.querySelector('.audio-time.current');
+  const timeTotal = wrapper.querySelector('.audio-time.total');
+  const volumeBtn = wrapper.querySelector('.audio-volume-btn');
+  const volumeSlider = wrapper.querySelector('.audio-volume-slider');
+  const volumeFill = wrapper.querySelector('.audio-volume-fill');
+
+  /* State */
+  let isDragging = false;
+  let volume = 1;
+
+  /* Play/pause */
+  const togglePlay = () => {
+    if (audio.paused) {
+      audio.play().catch(() => {});
+    } else {
+      audio.pause();
+    }
+  };
+  playBtn.addEventListener('click', togglePlay);
+
+  /* Audio events */
+  audio.addEventListener('play', () => {
+    wrapper.classList.add('playing');
+    iconPlay.style.display = 'none';
+    iconPause.style.display = '';
+    playBtn.setAttribute('aria-label', 'Pause');
+  });
+  audio.addEventListener('pause', () => {
+    wrapper.classList.remove('playing');
+    iconPlay.style.display = '';
+    iconPause.style.display = 'none';
+    playBtn.setAttribute('aria-label', 'Play');
+  });
+  audio.addEventListener('ended', () => {
+    wrapper.classList.remove('playing');
+    iconPlay.style.display = '';
+    iconPause.style.display = 'none';
+    progressFill.style.width = '0%';
+    timeCurrent.textContent = '0:00';
+  });
+
+  audio.addEventListener('loadedmetadata', () => {
+    if (isFinite(audio.duration)) {
+      timeTotal.textContent = fmtDuration(audio.duration);
+    }
+  });
+
+  audio.addEventListener('timeupdate', () => {
+    if (isDragging) return;
+    if (!audio.duration || !isFinite(audio.duration)) return;
+    const pct = (audio.currentTime / audio.duration) * 100;
+    progressFill.style.width = pct + '%';
+    timeCurrent.textContent = fmtDuration(audio.currentTime);
+    progress.setAttribute('aria-valuenow', String(Math.round(pct)));
+  });
+
+  /* Progress seek */
+  const seekFromEvent = (e) => {
+    const rect = progress.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const x = clientX - rect.left;
+    const pct = Math.max(0, Math.min(1, x / rect.width));
+    if (isFinite(audio.duration)) {
+      audio.currentTime = pct * audio.duration;
+    }
+    progressFill.style.width = (pct * 100) + '%';
+    timeCurrent.textContent = fmtDuration(pct * (audio.duration || 0));
+  };
+
+  progress.addEventListener('mousedown', (e) => {
+    isDragging = true;
+    seekFromEvent(e);
+  });
+  progress.addEventListener('touchstart', (e) => {
+    isDragging = true;
+    seekFromEvent(e);
+  }, { passive: true });
+
+  const drag = new AbortController();
+  document.addEventListener('mousemove', (e) => {
+    if (!isDragging) return;
+    seekFromEvent(e);
+  }, { signal: drag.signal });
+  document.addEventListener('touchmove', (e) => {
+    if (!isDragging) return;
+    seekFromEvent(e);
+  }, { passive: true, signal: drag.signal });
+
+  const stopDrag = () => { isDragging = false; };
+  document.addEventListener('mouseup', stopDrag, { signal: drag.signal });
+  document.addEventListener('touchend', stopDrag, { signal: drag.signal });
+
+  /* Volume */
+  const setVolumeFromEvent = (e) => {
+    const rect = volumeSlider.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const x = clientX - rect.left;
+    const pct = Math.max(0, Math.min(1, x / rect.width));
+    volume = pct;
+    audio.volume = pct;
+    volumeFill.style.width = (pct * 100) + '%';
+  };
+
+  volumeSlider.addEventListener('click', setVolumeFromEvent);
+  volumeBtn.addEventListener('click', () => {
+    if (audio.volume > 0) {
+      volume = audio.volume;
+      audio.volume = 0;
+      volumeFill.style.width = '0%';
+    } else {
+      audio.volume = volume || 1;
+      volumeFill.style.width = ((volume || 1) * 100) + '%';
+    }
+  });
+
+  audio.volume = 1;
+
+  /* Simpan instance untuk destroy */
+  audioPlayerInstance = {
+    destroy: () => {
+      try {
+        audio.pause();
+        drag.abort();
+        audio.removeAttribute('src');
+        audio.load();
+      } catch (e) {}
+    }
+  };
+
+  return wrapper;
+}
+/* ============================================================
+   NDRATIK v6.1 — Frontend Logic (Part 9: Actions & API)
+   ============================================================ */
+
+/* ---------- TOOL LAB — LOAD & RENDER ---------- */
+async function loadTools() {
+  const grid = $('#toolGrid');
+  if (!grid) return;
+  if (!adminTools.length) {
+    grid.innerHTML = '<div class="tool-skeleton"></div><div class="tool-skeleton"></div><div class="tool-skeleton"></div>';
+  }
+  try {
+    const res = await fetch(NDRATIK_API.baseUrl + NDRATIK_API.endpoints.tools, {
+      headers: { 'Accept': 'application/json' }
+    });
+    if (res.status === 404) {
+      adminTools = [];
+      renderToolsEmpty('Belum ada tool');
+      return;
+    }
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const tools = Array.isArray(data?.tools) ? data.tools : [];
+    if (!tools.length) {
+      adminTools = [];
+      renderToolsEmpty('Belum ada tool');
+      return;
+    }
+    if (JSON.stringify(tools) === JSON.stringify(adminTools)) return;
+    adminTools = tools;
+    renderToolsGrid();
+  } catch (e) {
+    console.warn('loadTools failed:', e.message);
+    if (!adminTools.length) {
+      adminTools = [];
+      renderToolsEmpty('Belum ada tool');
+    }
+  }
+}
+
+function renderToolsEmpty(msg) {
+  const grid = $('#toolGrid');
+  if (!grid) return;
+  grid.innerHTML = `
+    <div class="tool-empty">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <strong>${esc(msg)}</strong>
+      <p>Admin belum mengupload tool. Cek lagi nanti.</p>
+    </div>
+  `;
+}
+
+function renderToolsGrid() {
+  const grid = $('#toolGrid');
+  if (!grid) return;
+  grid.innerHTML = adminTools.map(t => `
+    <div class="tool-card" data-tool-id="${esc(t.id)}" role="button" tabindex="0">
+      <div class="tool-head">
+        <div class="tool-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        </div>
+        <span class="tool-tag free">Free</span>
+      </div>
+      <h3>${esc(t.id)}</h3>
+      <p>${esc(t.description || 'Tool HTML admin — klik untuk membuka.')}</p>
+      <div class="tool-meta">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+        ${t.size ? (t.size / 1024).toFixed(1) + ' KB' : ''} · ${t.ts ? new Date(t.ts).toLocaleDateString('id-ID') : ''}
+      </div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('.tool-card').forEach(card => {
+    const handler = () => openTool(card.dataset.toolId);
+    card.addEventListener('click', handler);
+    card.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        handler();
+      }
+    });
+  });
+}
+
+async function openTool(id) {
+  const modal = $('#toolModal');
+  const wrap = $('#toolIframeWrap');
+  const title = $('#toolModalTitle');
+  const tool = adminTools.find(t => t.id === id);
+  if (!tool) {
+    toast('Tool tidak ditemukan', 'err');
+    return;
+  }
+
+  title.textContent = tool.id;
+  wrap.innerHTML = '<div style="padding:20px;color:var(--muted);text-align:center">Memuat tool...</div>';
+  modal.classList.add('open');
+
+  try {
+    const url = NDRATIK_API.endpoints.toolsDetail
+      ? NDRATIK_API.endpoints.toolsDetail(id)
+      : NDRATIK_API.endpoints.tools + '/' + encodeURIComponent(id);
+
+    const res = await fetch(NDRATIK_API.baseUrl + url, {
+      headers: { 'Accept': 'application/json' }
+    });
+
+    if (res.status === 404) throw new Error('Tool tidak ditemukan di server. Pastikan sudah di-upload dari Admin Panel.');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+
+    const detail = await res.json();
+    if (!detail || !detail.html) throw new Error('Tool tidak punya HTML');
+
+    const safeHtml = detail.html.replace(/<script\b[^>]*src\s*=\s*["'][^"']+["'][^>]*>/gi, '');
+    const withCsp = safeHtml.replace(
+      /<head([^>]*)>/i,
+      `<head$1><meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src * data: blob:; media-src * data: blob:; connect-src 'none';">`
+    );
+
+    const blob = new Blob([withCsp], { type: 'text/html' });
+    const objUrl = URL.createObjectURL(blob);
+
+    wrap.innerHTML = '';
+    const iframe = document.createElement('iframe');
+    iframe.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals');
+    iframe.setAttribute('referrerpolicy', 'no-referrer');
+    iframe.src = objUrl;
+    wrap.appendChild(iframe);
+
+    setTimeout(() => URL.revokeObjectURL(objUrl), 60000);
+  } catch (e) {
+    wrap.innerHTML = `
+      <div style="padding:24px;text-align:center">
+        <p style="color:var(--err);font-size:13px;margin-bottom:12px">Gagal: ${esc(e.message)}</p>
+        <button id="toolRetryBtn" style="padding:8px 16px;border-radius:8px;background:var(--accent);color:#fff;font-size:12px;font-weight:600;border:none;cursor:pointer">Coba lagi</button>
+      </div>
+    `;
+    const btn = document.getElementById('toolRetryBtn');
+    if (btn) btn.addEventListener('click', () => openTool(id));
+    toast('Gagal membuka tool: ' + e.message, 'err');
+  }
+}
+
+/* ---------- PENGUMUMAN DARI ADMIN ---------- */
+function showAnnouncement(text) {
+  let box = document.getElementById('broadcastBanner');
+  if (!text || safeParse('ndratik.dismissed', '') === text) {
+    if (box) box.classList.remove('show');
+    return;
+  }
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'broadcastBanner';
+    box.className = 'broadcast-banner';
+    box.setAttribute('role', 'status');
+    document.body.appendChild(box);
+  }
+  box.innerHTML = `<span>📢</span><div><strong>Pengumuman</strong>${esc(text)}</div><button type="button" aria-label="Tutup">×</button>`;
+  box.querySelector('button').onclick = () => {
+    safeSet('ndratik.dismissed', text);
+    box.classList.remove('show');
+  };
+  requestAnimationFrame(() => box.classList.add('show'));
+}
+
+/* ---------- LOAD CONFIG (broadcast + maintenance + playground override) ---------- */
+async function loadConfig() {
+  try {
+    const res = await fetch(NDRATIK_API.baseUrl + NDRATIK_API.endpoints.config);
+    if (!res.ok) return;
+    const cfg = await res.json();
+    if (!cfg.ok) return;
+    adminConfig = cfg;
+
+    showAnnouncement(cfg.bannerText);
+
+    /* Maintenance mode */
+    const submitBtn = document.getElementById('submitBtn');
+    if (cfg.maintenance) {
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.title = 'Sedang maintenance';
+      }
+      setFeedback('Sedang maintenance — unduhan dinonaktifkan sementara', 'warn');
+    } else {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.title = '';
+      }
+    }
+
+    /* Versi aplikasi di footer */
+    if (cfg.appVersion) {
+      document.querySelectorAll('.footer-bottom span').forEach((el, i) => {
+        if (i === 0) el.innerHTML = el.innerHTML.replace(/v\d+\.\d+/, cfg.appVersion);
+      });
+    }
+
+    /* Override playground samples dari Admin Panel */
+    if (cfg.samples && typeof cfg.samples === 'object') {
+      const mapType = { video: 'video', foto: 'image', audio: 'audio' };
+      for (const key of ['video', 'foto', 'audio']) {
+        const s = cfg.samples[key];
+        if (s && s.url) {
+          PLAYGROUND_SAMPLES[key] = {
+            ...PLAYGROUND_SAMPLES[key],
+            title: s.title || PLAYGROUND_SAMPLES[key].title,
+            meta: s.meta || PLAYGROUND_SAMPLES[key].meta,
+            url: s.url,
+            type: mapType[key] || PLAYGROUND_SAMPLES[key].type
+          };
+        }
+      }
+      /* jangan putar ulang player tiap 60 detik kalau contoh tidak berubah */
+      const sig = JSON.stringify(cfg.samples);
+      if (sig !== lastSamples) { lastSamples = sig; renderPlayground(); }
+    }
+  } catch (e) {
+    console.warn('loadConfig failed:', e.message);
+  }
+}
+
+/* ---------- LOAD PREFS UI ---------- */
+function loadPrefsUI() {
+  const theme = document.documentElement.dataset.mode;
+  const toggleThemeEl = $('#toggleTheme');
+  if (toggleThemeEl) {
+    toggleThemeEl.classList.toggle('on', theme === 'dark');
+    toggleThemeEl.setAttribute('aria-checked', String(theme === 'dark'));
+  }
+  const toggleReducedEl = $('#toggleReduced');
+  if (toggleReducedEl) {
+    toggleReducedEl.classList.toggle('on', !!prefs.reducedMotion);
+    toggleReducedEl.setAttribute('aria-checked', String(!!prefs.reducedMotion));
+  }
+}
+
+/* ---------- RENDER HISTORY ---------- */
+function renderHistory(search = '') {
+  const list = $('#historyList');
+  if (!list) return;
+  let items = historyData;
+  if (search) {
+    const s = search.toLowerCase();
+    items = items.filter(h =>
+      (h.url || '').toLowerCase().includes(s) ||
+      (h.title || '').toLowerCase().includes(s)
+    );
+  }
+  if (!items.length) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+        <p>${search ? 'Tidak ada hasil.' : 'Belum ada riwayat.'}</p>
+      </div>
+    `;
+    return;
+  }
+  list.innerHTML = items.slice(0, 50).map(h => `
+    <div class="history-item" data-id="${esc(h.id)}">
+      <div class="history-platform">${platformIcon(h.platform)}</div>
+      <div class="history-info">
+        <div class="history-url">${esc(h.title || h.url)}</div>
+        <div class="history-time">${esc(timeAgo(h.ts))} · ${esc(h.platform || '')}</div>
+      </div>
+      <button class="history-fav ${h.fav ? 'active' : ''}" data-act="fav" data-id="${esc(h.id)}" aria-label="Favorit">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="${h.fav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      </button>
+      <button class="history-del" data-act="del" data-id="${esc(h.id)}" aria-label="Hapus">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      </button>
+    </div>
+  `).join('');
+  list.querySelectorAll('button[data-act]').forEach(b => {
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = b.dataset.id;
+      if (b.dataset.act === 'fav') {
+        const item = historyData.find(h => h.id === id);
+        if (item) {
+          item.fav = !item.fav;
+          safeSet('ndratik.history', historyData);
+          const hs = $('#historySearch');
+          renderHistory(hs ? hs.value : '');
+        }
+      } else if (b.dataset.act === 'del') {
+        historyData = historyData.filter(h => h.id !== id);
+        safeSet('ndratik.history', historyData);
+        const hs = $('#historySearch');
+        renderHistory(hs ? hs.value : '');
+        toast('Riwayat dihapus', 'ok');
+      }
+    });
+  });
+  list.querySelectorAll('.history-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const h = historyData.find(x => x.id === item.dataset.id);
+      if (h && h.url) {
+        const inp = $('#urlInput');
+        if (inp) inp.value = h.url;
+        closeModal('historyModal');
+        const unduh = $('#unduh');
+        if (unduh) unduh.scrollIntoView({ behavior: 'smooth' });
+        setTimeout(() => {
+          if (typeof handleSubmit === 'function') handleSubmit();
+        }, 500);
+      }
+    });
+  });
+}
+
+/* ---------- RENDER QUEUE ---------- */
+function renderQueue() {
+  const list = $('#queueList');
+  if (!list) return;
+  if (!queueData.length) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg>
+        <p>Belum ada antrean.</p>
+      </div>
+    `;
+    return;
+  }
+  list.innerHTML = queueData.map(q => `
+    <div class="queue-item" data-id="${esc(q.id)}">
+      <div class="queue-head">
+        <div class="queue-title">${esc(q.title)} — ${esc(q.formatLabel)}</div>
+        <span class="queue-status ${esc(q.status)}">${esc(q.status)}</span>
+      </div>
+      <div class="queue-progress"><div class="queue-progress-fill" style="width:${q.progress || 0}%"></div></div>
+      <div class="queue-actions">
+        ${q.status === 'failed' ? '<button data-act="retry" data-id="' + esc(q.id) + '">Coba lagi</button>' : ''}
+        <button data-act="remove" data-id="${esc(q.id)}">Hapus</button>
+      </div>
+    </div>
+  `).join('');
+  list.querySelectorAll('button[data-act]').forEach(b => {
+    b.addEventListener('click', () => {
+      if (b.dataset.act === 'remove') {
+        queueData = queueData.filter(q => q.id !== b.dataset.id);
+        safeSet('ndratik.queue', queueData);
+        updateQueueBadge();
+        renderQueue();
+      }
+    });
+  });
+}
+
+function updateQueueBadge() {
+  const badge = $('#queueBadge');
+  if (!badge) return;
+  const active = queueData.filter(q => q.status === 'queued' || q.status === 'downloading').length;
+  if (active > 0) {
+    badge.textContent = active;
+    badge.style.display = 'grid';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+/* ---------- HISTORY & QUEUE MUTATION ---------- */
+function addToHistory(url, platform, title) {
+  const item = {
+    id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+    url,
+    platform,
+    title: title || 'Media',
+    ts: Date.now(),
+    fav: false
+  };
+  historyData.unshift(item);
+  if (historyData.length > 100) historyData = historyData.slice(0, 100);
+  safeSet('ndratik.history', historyData);
+}
+
+function addToQueue(title, formatLabel) {
+  const item = {
+    id: Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+    title,
+    formatLabel,
+    status: 'queued',
+    progress: 0,
+    ts: Date.now()
+  };
+  queueData.unshift(item);
+  if (queueData.length > 50) queueData = queueData.slice(0, 50);
+  safeSet('ndratik.queue', queueData);
+  updateQueueBadge();
+  renderQueue();
+  return item;
+}
+
+function updateQueueStatus(id, status, progress) {
+  const item = queueData.find(q => q.id === id);
+  if (!item) return;
+  item.status = status;
+  item.progress = progress;
+  safeSet('ndratik.queue', queueData);
+  updateQueueBadge();
+  renderQueue();
+}
+
+function addDownloadStat() {
+  try {
+    const stats = safeParse('ndratik.stats', { downloads: 0 });
+    stats.downloads = (stats.downloads || 0) + 1;
+    safeSet('ndratik.stats', stats);
+  } catch (e) {}
+}
+
+/* ---------- DOWNLOAD FLOW ---------- */
+async function handleSubmit() {
+  const input = $('#urlInput');
+  if (!input) return;
+  const url = input.value.trim();
+
+  if (!url) {
+    setFeedback('Tempel tautan dulu', 'err');
+    input.focus();
+    return;
+  }
+  if (!isHttpUrl(url)) {
+    setFeedback('URL harus diawali http:// atau https://', 'err');
+    return;
+  }
+
+  const btn = $('#submitBtn');
+  btn.disabled = true;
+  btn.classList.add('loading');
+  setFeedback('Memproses tautan...', 'loading');
+  hideResult();
+
+  const detected = detectPlatform(url);
+  const platform = detected || currentPlatform;
+
+  try {
+    const res = await apiFetch(
+      NDRATIK_API.baseUrl + NDRATIK_API.endpoints.download(platform),
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url })
+      }
+    );
+    if (!res.ok) throw new Error(res.error || 'Gagal mengambil data');
+    currentResult = { ...res, sourceUrl: url, platform: res.platform || platform };
+    renderResult(currentResult);
+    setFeedback('Berhasil — pilih format di bawah', 'ok');
+    addToHistory(url, currentResult.platform, currentResult.title);
+  } catch (e) {
+    setFeedback('Gagal: ' + e.message, 'err');
+    toast('Unduhan gagal: ' + e.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('loading');
+  }
+}
+
+/* ---------- RENDER RESULT ---------- */
+function renderResult(data) {
+  const panel = $('#resultPanel');
+  const thumb = $('#resultThumb');
+  const title = $('#resultTitle');
+  const meta = $('#resultMeta');
+  const list = $('#formatList');
+  if (!panel) return;
+
+  title.textContent = data.title || 'Media';
+  meta.innerHTML = `
+    <span class="platform-tag">${esc((data.platform || '').toUpperCase())}</span>
+    ${data.duration ? `<span>⏱ ${esc(fmtDuration(data.duration))}</span>` : ''}
+    ${data.author ? `<span>👤 ${esc(data.author)}</span>` : ''}
+    ${data.source ? `<span>sumber: ${esc(data.source)}</span>` : ''}
+  `;
+
+  if (data.thumbnail && isHttpUrl(data.thumbnail)) {
+    thumb.onload = () => thumb.classList.add('revealed');
+    thumb.onerror = () => {
+      thumb.classList.remove('revealed');
+      thumb.style.display = 'none';
+    };
+    thumb.src = data.thumbnail;
+    thumb.style.display = 'block';
+  } else {
+    thumb.style.display = 'none';
+  }
+
+  list.innerHTML = '<div class="format-skeleton"></div><div class="format-skeleton"></div>';
+  panel.classList.add('show');
+  panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+  setTimeout(() => {
+    if (!data.formats || !data.formats.length) {
+      list.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px">Tidak ada format tersedia.</div>';
+      return;
+    }
+    list.innerHTML = data.formats.map((f, i) => `
+      <div class="format-item" data-idx="${i}">
+        <div class="format-icon">${formatIcon(f.type)}</div>
+        <div class="format-info">
+          <div class="format-label">${esc(f.label || 'File')}</div>
+          <div class="format-size">${esc(f.type || '')}${f.size ? ' · ' + esc(fmtBytes(f.size)) : ''}</div>
+        </div>
+        <button type="button" class="format-peek">Lihat</button>
+        <button class="format-save" data-idx="${i}">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+          Simpan
+        </button>
+      </div>
+    `).join('');
+    list.querySelectorAll('.format-peek').forEach(b => {
+      b.addEventListener('click', e => {
+        e.stopPropagation();
+        togglePreview(b, data.formats[b.closest('.format-item').dataset.idx]);
+      });
+    });
+    list.querySelectorAll('.format-item').forEach(item => {
+      const idx = parseInt(item.dataset.idx, 10);
+      item.addEventListener('click', (e) => {
+        e.stopPropagation();
+        saveFormat(data.formats[idx], data, item.querySelector('.format-save'));
+      });
+    });
+  }, 350);
+}
+
+function togglePreview(btn, f) {
+  const item = btn.closest('.format-item');
+  const old = item.querySelector('.format-preview');
+  if (old) { old.remove(); btn.textContent = 'Lihat'; return; }
+  if (!f || !isHttpUrl(f.url)) return;
+  const tag = /audio/i.test(f.type) ? 'audio' : /image/i.test(f.type) ? 'img' : 'video';
+  const media = document.createElement(tag);
+  media.src = f.url;
+  if (tag !== 'img') { media.controls = true; media.playsInline = true; }
+  media.onerror = () => toast('Pratinjau tidak tersedia, langsung Simpan saja', 'warn');
+  const box = document.createElement('div');
+  box.className = 'format-preview';
+  box.onclick = e => e.stopPropagation();
+  box.appendChild(media);
+  item.appendChild(box);
+  btn.textContent = 'Tutup';
+}
+
+function formatIcon(type) {
+  if (/audio/i.test(type)) return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+  if (/image/i.test(type)) return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>';
+}
+
+/* ---------- SAVE FORMAT (via /api/proxy → langsung download) ---------- */
+async function saveFormat(format, result, btn) {
+  if (!format || !format.url) {
+    toast('Format tidak valid', 'err');
+    return;
+  }
+  const originalHTML = btn.innerHTML;
+  btn.disabled = true;
+  btn.classList.add('loading');
+
+  const queueItem = addToQueue(result.title || 'File', format.label || 'File');
+  updateQueueStatus(queueItem.id, 'downloading', 30);
+
+  try {
+    const filename = sanitizeFilename(result.title || 'ndratik') + guessExt(format);
+    const proxyUrl =
+      NDRATIK_API.baseUrl +
+      '/api/proxy?url=' + encodeURIComponent(format.url) +
+      '&filename=' + encodeURIComponent(filename);
+
+    const a = document.createElement('a');
+    a.href = proxyUrl;
+    a.download = filename;
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    updateQueueStatus(queueItem.id, 'downloading', 80);
+    setTimeout(() => updateQueueStatus(queueItem.id, 'done', 100), 2000);
+
+    toast('Download dimulai — cek folder Unduhan', 'ok');
+    addDownloadStat();
+
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.classList.remove('loading');
+      btn.innerHTML = originalHTML;
+    }, 1500);
+  } catch (e) {
+    updateQueueStatus(queueItem.id, 'failed', 0);
+    toast('Gagal download: ' + e.message, 'err');
+    btn.disabled = false;
+    btn.classList.remove('loading');
+    btn.innerHTML = originalHTML;
+  }
+}
+
+function hideResult() {
+  const panel = $('#resultPanel');
+  if (panel) panel.classList.remove('show');
+  currentResult = null;
+}
+/* ============================================================
+   NDRATIK v6.1 — Frontend Logic (Part 10: Events, Init & Final)
+   ============================================================ */
+
+/* ---------- BULK LINKS ---------- */
+function openBulk() {
+  const ta = $('#bulkTextarea');
+  const prog = $('#bulkProgress');
+  if (ta) ta.value = '';
+  if (prog) prog.innerHTML = '';
+  openModal('bulkModal');
+}
+
+async function handleBulkSubmit() {
+  const raw = $('#bulkTextarea').value;
+  const urls = raw.split('\n').map(u => u.trim()).filter(u => isHttpUrl(u));
+  if (!urls.length) {
+    toast('Masukkan minimal 1 tautan valid', 'err');
+    return;
+  }
+  if (urls.length > 8) {
+    toast('Maksimal 8 tautan', 'err');
+    return;
+  }
+
+  const btn = $('#bulkSubmit');
+  const progress = $('#bulkProgress');
+  btn.disabled = true;
+  btn.classList.add('loading');
+  progress.innerHTML = urls.map((u, i) => `
+    <div class="queue-item" data-idx="${i}">
+      <div class="queue-head">
+        <div class="queue-title">${esc(u.slice(0, 50))}${u.length > 50 ? '...' : ''}</div>
+        <span class="queue-status queued">queued</span>
+      </div>
+      <div class="queue-progress"><div class="queue-progress-fill" style="width:0%"></div></div>
+    </div>
+  `).join('');
+
+  const results = [];
+  for (let i = 0; i < urls.length; i++) {
+    const itemEl = progress.querySelector(`[data-idx="${i}"]`);
+    const statusEl = itemEl.querySelector('.queue-status');
+    const fillEl = itemEl.querySelector('.queue-progress-fill');
+    statusEl.className = 'queue-status downloading';
+    statusEl.textContent = 'loading';
+    fillEl.style.width = '30%';
+    try {
+      const detected = detectPlatform(urls[i]) || 'aio';
+      const res = await apiFetch(NDRATIK_API.baseUrl + NDRATIK_API.endpoints.download(detected), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: urls[i] })
+      });
+      if (res.ok) {
+        results.push({ ok: true, url: urls[i], title: res.title, formats: res.formats });
+        statusEl.className = 'queue-status done';
+        statusEl.textContent = 'ok';
+        fillEl.style.width = '100%';
+      } else {
+        throw new Error(res.error || 'Gagal');
+      }
+    } catch (e) {
+      results.push({ ok: false, url: urls[i], error: e.message });
+      statusEl.className = 'queue-status failed';
+      statusEl.textContent = 'gagal';
+      fillEl.style.background = 'var(--err)';
+    }
+  }
+
+  btn.disabled = false;
+  btn.classList.remove('loading');
+  const okCount = results.filter(r => r.ok).length;
+  toast(`${okCount}/${urls.length} berhasil diproses`, okCount > 0 ? 'ok' : 'err');
+
+  const firstOk = results.find(r => r.ok);
+  if (firstOk) {
+    currentResult = {
+      ...firstOk,
+      platform: detectPlatform(firstOk.url) || 'aio',
+      sourceUrl: firstOk.url
+    };
+    closeModal('bulkModal');
+    renderResult(currentResult);
+    addToHistory(firstOk.url, currentResult.platform, firstOk.title);
+  }
+}
+
+/* ---------- PLAYGROUND SAVE ---------- */
+function triggerPlaygroundDownload(url, sample) {
+  const ext = sample.type === 'image'
+    ? '.jpg'
+    : sample.type === 'audio'
+      ? '.mp3'
+      : '.mp4';
+  const filename = sanitizeFilename(sample.title) + ext;
+  const proxyUrl =
+    NDRATIK_API.baseUrl +
+    '/api/proxy?url=' + encodeURIComponent(url) +
+    '&filename=' + encodeURIComponent(filename);
+  const a = document.createElement('a');
+  a.href = proxyUrl;
+  a.download = filename;
+  a.rel = 'noopener noreferrer';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+async function handlePlaygroundSave() {
+  const sample = PLAYGROUND_SAMPLES[currentPlayground];
+  if (!sample) return;
+  const btn = $('#pgSave');
+  const originalHTML = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span style="width:14px;height:14px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;display:inline-block;animation:spin .7s linear infinite"></span> Menyiapkan...';
+
+  const urls = [sample.url, sample.fallbackUrl, sample.fallbackUrl2].filter(Boolean);
+  let downloaded = false;
+
+  for (const url of urls) {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 4000);
+      await fetch(url, { method: 'HEAD', signal: ctrl.signal, mode: 'no-cors' });
+      clearTimeout(t);
+      triggerPlaygroundDownload(url, sample);
+      downloaded = true;
+      break;
+    } catch (e) {
+      console.warn('[pgSave] gagal reach:', url, e.message);
+    }
+  }
+
+  if (!downloaded) triggerPlaygroundDownload(sample.url, sample);
+  toast('Download contoh dimulai', 'ok');
+  addDownloadStat();
+
+  setTimeout(() => {
+    btn.disabled = false;
+    btn.innerHTML = originalHTML;
+  }, 1200);
+}
+
+/* ---------- RIPPLE EFFECT ---------- */
+function initRipple() {
+  document.querySelectorAll('.ripple').forEach(el => {
+    el.addEventListener('click', e => {
+      const rect = el.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height);
+      const x = e.clientX - rect.left - size / 2;
+      const y = e.clientY - rect.top - size / 2;
+      const ripple = document.createElement('span');
+      ripple.className = 'ripple-effect';
+      ripple.style.width = ripple.style.height = size + 'px';
+      ripple.style.left = x + 'px';
+      ripple.style.top = y + 'px';
+      el.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 600);
+    });
+  });
+}
+
+/* ---------- REVEAL ON SCROLL ---------- */
+function initReveal() {
+  const els = $$('[data-appear]');
+  if (!els.length) return;
+  if (!('IntersectionObserver' in window)) {
+    els.forEach(el => el.classList.add('shown'));
+    return;
+  }
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('shown');
+        io.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.05, rootMargin: '0px 0px -40px 0px' });
+  els.forEach(el => io.observe(el));
+}
+
+/* ---------- SCROLL PROGRESS & NAVBAR SHRINK ---------- */
+function initScrollHandlers() {
+  const progress = $('#scrollProgress');
+  const navbar = $('#navbar');
+  let ticking = false;
+  window.addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+      if (progress) progress.style.width = pct + '%';
+      if (navbar) navbar.classList.toggle('shrunk', scrollTop > 80);
+      ticking = false;
+    });
+  }, { passive: true });
+}
+
+/* ---------- NAV ACTIVE HIGHLIGHT ---------- */
+function initNavHighlight() {
+  const sections = ['unduh', 'cara-pakai', 'platform', 'playground', 'toollab', 'faq'];
+  const links = $$('.nav-links a');
+  if (!links.length) return;
+  if (!('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const id = e.target.id;
+        links.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + id));
+      }
+    });
+  }, { rootMargin: '-40% 0px -60% 0px' });
+  sections.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) io.observe(el);
+  });
+}
+
+/* ---------- HEALTH CHECK ---------- */
+async function checkHealth() {
+  try {
+    const res = await fetch(NDRATIK_API.baseUrl + NDRATIK_API.endpoints.health, {
+      headers: { 'Accept': 'application/json' }
+    });
+    if (res.status === 404) return 'unknown';
+    if (!res.ok) return false;
+    const data = await res.json();
+    return !!data.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+/* ---------- EVENT BINDINGS ---------- */
+function bindEvents() {
+  /* Platform tabs */
+  $$('.ptab').forEach(t => {
+    t.addEventListener('click', () => {
+      if (t.id === 'morePlatformsBtn') {
+        renderAllPlatformsModal();
+        openModal('allPlatformsModal');
+        return;
+      }
+      const p = t.dataset.platform;
+      if (p) selectPlatform(p);
+    });
+  });
+
+  /* URL Input */
+  const input = $('#urlInput');
+  const inputRow = $('#inputRow');
+  if (input && inputRow) {
+    input.addEventListener('focus', () => inputRow.classList.add('focused'));
+    input.addEventListener('blur', () => inputRow.classList.remove('focused'));
+    input.addEventListener('input', debounce(() => {
+      const val = input.value.trim();
+      if (isHttpUrl(val)) {
+        const p = detectPlatform(val);
+        if (p) {
+          inputRow.classList.add('detected');
+          currentPlatform = p;
+          syncActiveTab(p);
+          updatePlatformIndicator(p);
+          const pObj = PLATFORMS.find(x => x.id === p);
+          setFeedback(`Terdeteksi: ${pObj ? pObj.name : p}`, 'ok');
+        } else {
+          inputRow.classList.remove('detected');
+          setFeedback('Deteksi platform otomatis — tempel tautan apa saja', 'info');
+        }
+      } else {
+        inputRow.classList.remove('detected');
+        setFeedback('Deteksi platform otomatis — tempel tautan apa saja', 'info');
+      }
+    }, 300));
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') handleSubmit();
+    });
+  }
+
+  /* Paste button */
+  const pasteBtn = $('#pasteBtn');
+  if (pasteBtn && input) {
+    pasteBtn.addEventListener('click', async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          input.value = text.trim();
+          input.dispatchEvent(new Event('input'));
+          input.focus();
+          toast('Tautan ditempel', 'ok');
+        }
+      } catch (e) {
+        toast('Tidak bisa akses clipboard — tempel manual', 'warn');
+        input.focus();
+      }
+    });
+  }
+
+  /* Submit & Bulk */
+  const submitBtn = $('#submitBtn');
+  if (submitBtn) submitBtn.addEventListener('click', handleSubmit);
+
+  const bulkBtn = $('#bulkBtn');
+  if (bulkBtn) bulkBtn.addEventListener('click', openBulk);
+
+  const bulkSubmit = $('#bulkSubmit');
+  if (bulkSubmit) bulkSubmit.addEventListener('click', handleBulkSubmit);
+
+  /* Nav tools */
+  const themeBtn = $('#themeBtn');
+  if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
+
+  const historyBtn = $('#historyBtn');
+  if (historyBtn) historyBtn.addEventListener('click', () => {
+    renderHistory();
+    openModal('historyModal');
+  });
+
+  const queueBtn = $('#queueBtn');
+  if (queueBtn) queueBtn.addEventListener('click', () => {
+    renderQueue();
+    openModal('queueModal');
+  });
+
+  const settingsBtn = $('#settingsBtn');
+  if (settingsBtn) settingsBtn.addEventListener('click', () => {
+    loadPrefsUI();
+    openModal('settingsModal');
+  });
+
+  const footerSettings = $('#footerSettings');
+  if (footerSettings) footerSettings.addEventListener('click', (e) => {
+    e.preventDefault();
+    loadPrefsUI();
+    openModal('settingsModal');
+  });
+
+  /* Mobile FAB menu (R1-R5) */
+  const menuBtn = $('#menuBtn');
+  if (menuBtn) menuBtn.addEventListener('click', toggleMobileDial);
+
+  const dialBackdrop = $('#mobileDialBackdrop');
+  if (dialBackdrop) dialBackdrop.addEventListener('click', closeMobileDial);
+
+  const rotaryClose = $('#rotaryClose');
+  if (rotaryClose) rotaryClose.addEventListener('click', closeMobileDial);
+
+  /* Platform search & filter */
+  const platformSearch = $('#platformSearch');
+  if (platformSearch) {
+    platformSearch.addEventListener('input', debounce(e => {
+      currentSearch = e.target.value;
+      renderPlatforms();
+    }, 200));
+  }
+
+  $$('.filter-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      $$('.filter-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      currentFilter = b.dataset.filter;
+      renderPlatforms();
+    });
+  });
+
+  const expandPlatforms = $('#expandPlatforms');
+  if (expandPlatforms) {
+    expandPlatforms.addEventListener('click', () => {
+      showAllPlatforms = !showAllPlatforms;
+      renderPlatforms();
+    });
+  }
+
+  /* Playground tabs */
+  $$('.pg-tab').forEach(t => {
+    t.addEventListener('click', () => {
+      $$('.pg-tab').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+      currentPlayground = t.dataset.pg;
+      playgroundRetryCount = 0;
+      renderPlayground();
+    });
+  });
+
+  const pgSave = $('#pgSave');
+  if (pgSave) pgSave.addEventListener('click', handlePlaygroundSave);
+
+  /* History search */
+  const historySearch = $('#historySearch');
+  if (historySearch) {
+    historySearch.addEventListener('input', debounce(e => renderHistory(e.target.value), 200));
+  }
+
+  /* Settings toggles */
+  const toggleThemeEl = $('#toggleTheme');
+  if (toggleThemeEl) {
+    toggleThemeEl.addEventListener('click', () => {
+      toggleTheme();
+      loadPrefsUI();
+    });
+    toggleThemeEl.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggleThemeEl.click();
+      }
+    });
+  }
+
+  const toggleReducedEl = $('#toggleReduced');
+  if (toggleReducedEl) {
+    toggleReducedEl.addEventListener('click', () => {
+      prefs.reducedMotion = !prefs.reducedMotion;
+      safeSet('ndratik.prefs', prefs);
+      document.documentElement.dataset.reduced = String(!!prefs.reducedMotion);
+      loadPrefsUI();
+    });
+    toggleReducedEl.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggleReducedEl.click();
+      }
+    });
+  }
+
+  const clearHistoryBtn = $('#clearHistoryBtn');
+  if (clearHistoryBtn) {
+    clearHistoryBtn.addEventListener('click', () => {
+      if (!confirm('Hapus semua riwayat?')) return;
+      historyData = [];
+      safeSet('ndratik.history', []);
+      renderHistory();
+      toast('Riwayat dihapus', 'ok');
+    });
+  }
+
+  const clearQueueBtn = $('#clearQueueBtn');
+  if (clearQueueBtn) {
+    clearQueueBtn.addEventListener('click', () => {
+      if (!confirm('Hapus semua antrean?')) return;
+      queueData = [];
+      safeSet('ndratik.queue', []);
+      updateQueueBadge();
+      renderQueue();
+      toast('Antrean dihapus', 'ok');
+    });
+  }
+
+  /* Quick dock */
+  $$('.dock-item').forEach(b => {
+    b.addEventListener('click', () => {
+      const target = b.dataset.dock;
+      $$('.dock-item').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      if (target === 'home') window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (target === 'tools') {
+        const el = $('#toollab');
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      }
+      if (target === 'history') {
+        renderHistory();
+        openModal('historyModal');
+      }
+      if (target === 'settings') {
+        loadPrefsUI();
+        openModal('settingsModal');
+      }
+    });
+  });
+
+  /* Result panel controls */
+  const resultClose = $('#resultClose');
+  if (resultClose) resultClose.addEventListener('click', hideResult);
+
+  const resultRetry = $('#resultRetry');
+  if (resultRetry) {
+    resultRetry.addEventListener('click', () => {
+      if (currentResult && currentResult.sourceUrl) {
+        const inp = $('#urlInput');
+        if (inp) inp.value = currentResult.sourceUrl;
+        handleSubmit();
+      }
+    });
+  }
+
+  /* Modal close buttons & backdrop */
+  $$('[data-close]').forEach(b => {
+    b.addEventListener('click', () => closeModal(b.dataset.close));
+  });
+  $$('.modal-backdrop').forEach(m => {
+    m.addEventListener('click', e => {
+      if (e.target === m) closeModal(m.id);
+    });
+  });
+
+  /* Global keyboard */
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      $$('.modal-backdrop.open').forEach(m => closeModal(m.id));
+      closeMobileDial();
+    }
+  });
+}
+
+/* ---------- RENDER ALL PLATFORMS MODAL ---------- */
+function renderAllPlatformsModal() {
+  const grid = $('#allPlatformsGrid');
+  if (!grid) return;
+  grid.innerHTML = PLATFORMS.map(p => `
+    <div class="platform-card" data-platform="${esc(p.id)}" role="button" tabindex="0">
+      <div class="platform-badge">${platformIcon(p.id)}</div>
+      <div class="platform-info">
+        <div class="platform-name">${esc(p.name)}</div>
+        <div class="platform-desc">${esc(p.desc)}</div>
+      </div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('.platform-card').forEach(card => {
+    const handler = () => {
+      closeModal('allPlatformsModal');
+      selectPlatform(card.dataset.platform);
+    };
+    card.addEventListener('click', handler);
+    card.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        handler();
+      }
+    });
+  });
+}
+
+/* ---------- INIT ---------- */
+async function init() {
+  /* Theme */
+  const savedTheme = localStorage.getItem('ndratik.theme') || 'dark';
+  applyTheme(savedTheme);
+
+  /* Render UI */
+  renderPlatforms();
+  renderStrip();
+  renderFaq();
+  renderPlayground();
+  renderMobileDial();
+  updateQueueBadge();
+  renderHistory();
+  renderQueue();
+  loadPrefsUI();
+  initReveal();
+  initScrollHandlers();
+  initNavHighlight();
+  initRipple();
+  bindEvents();
+
+  /* Initial platform indicator */
+  renderPinnedTab();
+  updatePlatformIndicator(currentPlatform);
+
+  /* Load tools & config from admin */
+  loadTools();
+  loadConfig();
+
+  /* Health check */
+  checkHealth().then(ok => {
+    if (ok === false) {
+      setFeedback('Server tidak merespons — fitur unduh mungkin tidak tersedia', 'warn');
+      toast('Backend tidak aktif', 'warn');
+    }
+  });
+
+  /* Auto refresh tools & config every 60s */
+  setInterval(() => { loadTools(); }, 60000);
+  setInterval(() => { loadConfig(); }, 60000);
+
+  /* Show reveal elements that are already in viewport */
+  setTimeout(() => {
+    $$('[data-appear]').forEach(el => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight) el.classList.add('shown');
+    });
+  }, 100);
+}
+
+/* ---------- BAGIKAN KE NDRATIK & PASANG APLIKASI ---------- */
+function handleShared() {
+  const q = new URLSearchParams(location.search);
+  const found = [q.get('url'), q.get('text'), q.get('title')].join(' ').match(/https?:\/\/\S+/);
+  if (!found) return;
+  const input = $('#urlInput');
+  input.value = found[0];
+  input.dispatchEvent(new Event('input'));
+  history.replaceState(null, '', location.pathname);
+  handleSubmit();
+}
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  if (document.querySelector('.install-btn')) return;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'btn-secondary install-btn';
+  b.textContent = '📲 Pasang aplikasi NDRATIK';
+  b.onclick = async () => { e.prompt(); await e.userChoice; b.remove(); };
+  $('#unduh').after(b);
+});
+
+document.addEventListener('DOMContentLoaded', () => { init(); handleShared(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadTools(); loadConfig(); } });
+</script>
+</body>
+</html>
