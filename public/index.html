@@ -2459,13 +2459,32 @@ function formatSize(bytes) {
 function triggerDownload(url, label) {
   const safeName = (label || 'file').replace(/[^a-z0-9._-]/gi, '_');
   const proxied = '/proxy?url=' + encodeURIComponent(url) + '&filename=' + encodeURIComponent(safeName);
+
+  // Coba via proxy dulu (kalau jalan), timeout fallback ke direct
   const a = document.createElement('a');
   a.href = proxied;
   a.download = safeName;
+  a.rel = 'noopener';
   a.style.display = 'none';
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
+
+  // Fallback: buka direct setelah 1.5s kalau proxy gagal
+  setTimeout(() => {
+    try {
+      const a2 = document.createElement('a');
+      a2.href = url;
+      a2.download = safeName;
+      a2.target = '_blank';
+      a2.rel = 'noopener';
+      a2.style.display = 'none';
+      document.body.appendChild(a2);
+      a2.click();
+      document.body.removeChild(a2);
+    } catch {}
+  }, 1500);
+
   addToQueue(url, label);
   toast('Mengunduh ' + (label || 'file'));
 }
