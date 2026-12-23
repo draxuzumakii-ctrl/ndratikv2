@@ -1,5 +1,9 @@
 /* ============================================================
-   NDRATIK ALL-IN-ONE SERVER v5.2
+   NDRATIK ALL-IN-ONE SERVER v5.3
+   - Downloader (Jerexd + Apify fallback)
+   - Tools dari Realtime DB (sync dengan admin panel)
+   - API Keys dari DB (diubah dari admin panel)
+   - Config dari DB
    ============================================================ */
 const express = require('express');
 const axios = require('axios');
@@ -11,14 +15,15 @@ require('dotenv').config();
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const JEREXD_BASE = process.env.JEREXD_BASE || 'https://api.jerexd.my.id/api/downloader';
-const JEREXD_KEY  = process.env.JEREXD_APIKEY || '3-lWYAgYwZPre_Jd';
-const APIFY_TOKEN = process.env.APIFY_TOKEN || '';
-const APIFY_ACTOR = process.env.APIFY_ACTOR || 'easyapi~all-in-one-media-downloader';
+const JEREXD_BASE  = process.env.JEREXD_BASE || 'https://api.jerexd.my.id/api/downloader';
+const JEREXD_KEY   = process.env.JEREXD_APIKEY || '3-lWYAgYwZPre_Jd';
+const APIFY_TOKEN  = process.env.APIFY_TOKEN || '';
+const APIFY_ACTOR  = process.env.APIFY_ACTOR || 'easyapi~all-in-one-media-downloader';
+const FIREBASE_DB  = process.env.FIREBASE_DB_URL || 'https://ndraapp-71d53-default-rtdb.firebaseio.com';
 
 app.set('trust proxy', 1);
 app.use(cors({ origin: process.env.CORS_ORIGIN?.split(',') || '*', maxAge: 86400 }));
-app.use(express.json({ limit: '50kb' }));
+app.use(express.json({ limit: '200kb' }));
 
 /* ---------- RATE LIMIT ---------- */
 const dlLimiter = rateLimit({
@@ -35,6 +40,39 @@ httpClient.interceptors.response.use(r => r, e => {
   if (e.code === 'ECONNABORTED') e.message = 'Request timeout';
   return Promise.reject(e);
 });
+
+/* ============================================================
+   REALTIME DB HELPERS
+   ============================================================ */
+async function dbGet(pathStr) {
+  const res = await httpClient.get(`${FIREBASE_DB}/${pathStr}.json`, { timeout: 15000 });
+  return res.data;
+}
+async function dbPut(pathStr, data) {
+  const res = await httpClient.put(`${FIREBASE_DB}/${pathStr}.json`, data, { timeout: 15000 });
+  return res.data;
+}
+async function dbDelete(pathStr) {
+  const res = await httpClient.delete(`${FIREBASE_DB}/${pathStr}.json`, { timeout: 15000 });
+  return res.data;
+}
+
+/* ============================================================
+   API KEY CACHE — baca dari DB tiap 60 detik
+   ============================================================ */
+let cachedKeys = null;
+let cacheTime = 0;
+async function getApiKey(platform) {
+  const now = Date.now();
+  if (!cachedKeys || now - cacheTime > 60000) {
+    try {
+      const data = await dbGet('apiKeys');
+      cachedKeys = data || {};
+      cacheTime = now;
+    } catch { cachedKeys = cachedKeys || {}; }
+  }
+  return cachedKeys[platform] || JEREXD_KEY;
+}
 
 /* ---------- ENDPOINTS ---------- */
 const ENDPOINTS = {
@@ -181,9 +219,10 @@ function normalize(data, platform, sourceUrl) {
   return { ok: true, title, thumbnail, duration, author, platform, sourceUrl, formats: finalFormats };
 }
 
-/* ---------- JEREXD ---------- */
-async function callJerexd(endpoint, url) {
-  const params = new URLSearchParams({ apikey: JEREXD_KEY, url });
+/* ---------- JEREXD (pakai API key dari DB kalau ada) ---------- */
+async function callJerexd(endpoint, url, platform) {
+  const key = await getApiKey(platform || 'aio');
+  const params = new URLSearchParams({ apikey: key, url });
   const full = `${JEREXD_BASE}/${endpoint}?${params.toString()}`;
   const res = await httpClient.get(full, { validateStatus: () => true });
   if (res.status >= 400) {
@@ -195,7 +234,7 @@ async function callJerexd(endpoint, url) {
   return res.data;
 }
 
-/* ---------- APIFY (polling efisien) ---------- */
+/* ---------- APIFY ---------- */
 async function callApify(url, { maxWaitMs = 45000 } = {}) {
   if (!APIFY_TOKEN) throw new Error('Apify token belum diset');
   const started = Date.now();
@@ -231,7 +270,6 @@ async function callApify(url, { maxWaitMs = 45000 } = {}) {
       throw new Error('Apify run ' + status);
     }
   }
-  // abort run yang timeout supaya tidak boros kuota
   await httpClient.post(
     `https://api.apify.com/v2/acts/${APIFY_ACTOR}/runs/${runId}/abort?token=${APIFY_TOKEN}`,
     null, { timeout: 5000 }
@@ -239,7 +277,7 @@ async function callApify(url, { maxWaitMs = 45000 } = {}) {
   throw new Error('Apify timeout');
 }
 
-/* ---------- PLATFORM DETECT (via hostname) ---------- */
+/* ---------- PLATFORM DETECT ---------- */
 function detectPlatform(url) {
   let host;
   try { host = new URL(url).hostname.toLowerCase().replace(/^www\./, ''); }
@@ -262,7 +300,9 @@ function detectPlatform(url) {
   return 'aio';
 }
 
-/* ---------- DOWNLOAD HANDLER ---------- */
+/* ============================================================
+   API: DOWNLOAD
+   ============================================================ */
 app.post('/download/:platform', dlLimiter, async (req, res) => {
   try {
     const platform = (req.params.platform || 'aio').toLowerCase();
@@ -284,7 +324,7 @@ app.post('/download/:platform', dlLimiter, async (req, res) => {
 
     let raw, source = 'jerexd';
     try {
-      raw = await callJerexd(endpoint, url);
+      raw = await callJerexd(endpoint, url, detected);
       if (raw && (raw.status === false || raw.ok === false)) {
         throw new Error(raw.error || raw.message || 'Jerexd error');
       }
@@ -301,9 +341,7 @@ app.post('/download/:platform', dlLimiter, async (req, res) => {
 
     const normalized = normalize(raw, detected, url);
     normalized.source = source;
-    if (!normalized.ok) {
-      console.warn('Normalize failed:', normalized.error);
-    }
+    if (!normalized.ok) console.warn('Normalize failed:', normalized.error);
     res.json(normalized);
   } catch (e) {
     if (e.message && /URL|Host|Protocol/.test(e.message)) {
@@ -311,6 +349,103 @@ app.post('/download/:platform', dlLimiter, async (req, res) => {
     }
     console.error('Handler error:', e.message);
     res.status(500).json({ ok: false, error: 'Internal error' });
+  }
+});
+
+/* ============================================================
+   API: TOOLS (dari Realtime DB)
+   ============================================================ */
+app.get('/tools', async (req, res) => {
+  try {
+    const data = await dbGet('tools');
+    if (!data) return res.json({ ok: true, tools: [] });
+    const tools = Object.entries(data).map(([id, t]) => ({
+      id: (t && t.id) || id,
+      ts: (t && t.ts) || 0,
+      size: (t && t.size) || 0,
+      description: (t && t.description) || ''
+    })).sort((a, b) => b.ts - a.ts);
+    res.json({ ok: true, tools });
+  } catch (e) {
+    console.warn('/tools error:', e.message);
+    res.status(502).json({ ok: false, error: 'Gagal ambil tools' });
+  }
+});
+
+app.get('/tools/:id', async (req, res) => {
+  try {
+    const id = String(req.params.id || '').toLowerCase();
+    if (!/^[a-z0-9-]+$/.test(id)) {
+      return res.status(400).json({ ok: false, error: 'ID tidak valid' });
+    }
+    const tool = await dbGet('tools/' + id);
+    if (!tool) return res.status(404).json({ ok: false, error: 'Tool tidak ditemukan' });
+    res.json({ ok: true, ...tool });
+  } catch (e) {
+    console.warn('/tools/:id error:', e.message);
+    res.status(502).json({ ok: false, error: 'Gagal ambil tool' });
+  }
+});
+
+/* ============================================================
+   API: CONFIG
+   ============================================================ */
+app.get('/config', async (req, res) => {
+  try {
+    const cfg = await dbGet('config');
+    res.json({ ok: true, ...(cfg || {}) });
+  } catch (e) {
+    res.status(502).json({ ok: false, error: 'Gagal ambil config' });
+  }
+});
+
+/* ============================================================
+   API: API KEYS (untuk admin panel)
+   ============================================================ */
+app.get('/apikeys', async (req, res) => {
+  try {
+    const keys = await dbGet('apiKeys');
+    res.json({ ok: true, keys: keys || {} });
+  } catch (e) {
+    res.status(502).json({ ok: false, error: 'Gagal ambil api keys' });
+  }
+});
+
+app.put('/apikeys/:platform', async (req, res) => {
+  try {
+    const p = String(req.params.platform || '').toLowerCase();
+    if (!/^[a-z0-9-]+$/.test(p)) return res.status(400).json({ ok: false, error: 'Platform invalid' });
+    const key = String((req.body && req.body.key) || '').trim();
+    if (!key) return res.status(400).json({ ok: false, error: 'Key kosong' });
+    await dbPut('apiKeys/' + p, key);
+    // reset cache supaya langsung kepakai
+    cachedKeys = null; cacheTime = 0;
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(502).json({ ok: false, error: 'Gagal simpan api key' });
+  }
+});
+
+/* ============================================================
+   API: STATS (opsional — untuk dashboard admin)
+   ============================================================ */
+app.get('/stats', async (req, res) => {
+  try {
+    const [users, downloads, usage, activity] = await Promise.all([
+      dbGet('stats/users').catch(() => null),
+      dbGet('stats/downloads').catch(() => null),
+      dbGet('stats/toolUsage').catch(() => null),
+      dbGet('stats/activity').catch(() => null)
+    ]);
+    res.json({
+      ok: true,
+      users: users ? Object.keys(users).length : 0,
+      downloads: typeof downloads === 'number' ? downloads : (downloads ? Object.keys(downloads).length : 0),
+      usage: usage || {},
+      activity: activity || {}
+    });
+  } catch (e) {
+    res.status(502).json({ ok: false, error: 'Gagal ambil stats' });
   }
 });
 
@@ -323,7 +458,7 @@ app.get('/test/:platform', dlLimiter, async (req, res) => {
     }
     const url = req.query.url;
     validateUrl(url);
-    const raw = await callJerexd(ENDPOINTS[platform], url);
+    const raw = await callJerexd(ENDPOINTS[platform], url, platform);
     res.json({ ok: true, endpoint: ENDPOINTS[platform], raw });
   } catch (e) {
     const code = /URL|Host|Protocol/.test(e.message) ? 400 : 500;
@@ -341,10 +476,10 @@ app.get('/health', (req, res) => {
   res.json({
     ok: true,
     service: 'ndratik',
-    version: '5.2',
+    version: '5.3',
     uptime: Math.round(process.uptime()),
     ts: Date.now(),
-    sources: { jerexd: !!JEREXD_KEY, apify: !!APIFY_TOKEN }
+    sources: { jerexd: !!JEREXD_KEY, apify: !!APIFY_TOKEN, db: !!FIREBASE_DB }
   });
 });
 
@@ -367,19 +502,18 @@ app.use((err, req, res, next) => {
 /* ---------- GRACEFUL SHUTDOWN ---------- */
 const server = app.listen(PORT, () => {
   console.log(`
-  ███ NDRATIK v5.2 ███
+  ███ NDRATIK v5.3 ███
   ✅ http://localhost:${PORT}
-  🔗 Jerexd: ${JEREXD_KEY ? 'OK' : 'MISSING'}
-  🔗 Apify : ${APIFY_TOKEN ? 'OK' : 'MISSING'}
+  🔗 Jerexd : ${JEREXD_KEY ? 'OK' : 'MISSING'}
+  🔗 Apify  : ${APIFY_TOKEN ? 'OK' : 'MISSING'}
+  🗄️  DB     : ${FIREBASE_DB}
   📡 Platforms: ${Object.keys(ENDPOINTS).length}
+  🛠️  Tools sync: aktif (Realtime DB)
   `);
 });
 function shutdown(signal) {
   console.log(`\n${signal} received, shutting down...`);
-  server.close(() => {
-    console.log('Server closed');
-    process.exit(0);
-  });
+  server.close(() => { console.log('Server closed'); process.exit(0); });
   setTimeout(() => process.exit(1), 10000).unref();
 }
 process.on('SIGTERM', () => shutdown('SIGTERM'));
