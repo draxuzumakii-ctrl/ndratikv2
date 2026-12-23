@@ -1,9 +1,8 @@
 /* ============================================================
    NDRATIK ALL-IN-ONE SERVER v5.3
    - Downloader (Jerexd + Apify fallback)
-   - Tools dari Realtime DB (sync dengan admin panel)
-   - API Keys dari DB (diubah dari admin panel)
-   - Config dari DB
+   - Tools dari Realtime DB (sync admin panel)
+   - Config + API Keys dari DB
    ============================================================ */
 const express = require('express');
 const axios = require('axios');
@@ -15,11 +14,11 @@ require('dotenv').config();
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const JEREXD_BASE  = process.env.JEREXD_BASE || 'https://api.jerexd.my.id/api/downloader';
-const JEREXD_KEY   = process.env.JEREXD_APIKEY || '3-lWYAgYwZPre_Jd';
-const APIFY_TOKEN  = process.env.APIFY_TOKEN || '';
-const APIFY_ACTOR  = process.env.APIFY_ACTOR || 'easyapi~all-in-one-media-downloader';
-const FIREBASE_DB  = process.env.FIREBASE_DB_URL || 'https://ndraapp-71d53-default-rtdb.firebaseio.com';
+const JEREXD_BASE = process.env.JEREXD_BASE || 'https://api.jerexd.my.id/api/downloader';
+const JEREXD_KEY  = process.env.JEREXD_APIKEY || '3-lWYAgYwZPre_Jd';
+const APIFY_TOKEN = process.env.APIFY_TOKEN || '';
+const APIFY_ACTOR = process.env.APIFY_ACTOR || 'easyapi~all-in-one-media-downloader';
+const FIREBASE_DB = process.env.FIREBASE_DB_URL || 'https://ndraapp-71d53-default-rtdb.firebaseio.com';
 
 app.set('trust proxy', 1);
 app.use(cors({ origin: process.env.CORS_ORIGIN?.split(',') || '*', maxAge: 86400 }));
@@ -41,9 +40,7 @@ httpClient.interceptors.response.use(r => r, e => {
   return Promise.reject(e);
 });
 
-/* ============================================================
-   REALTIME DB HELPERS
-   ============================================================ */
+/* ---------- REALTIME DB HELPERS ---------- */
 async function dbGet(pathStr) {
   const res = await httpClient.get(`${FIREBASE_DB}/${pathStr}.json`, { timeout: 15000 });
   return res.data;
@@ -52,14 +49,8 @@ async function dbPut(pathStr, data) {
   const res = await httpClient.put(`${FIREBASE_DB}/${pathStr}.json`, data, { timeout: 15000 });
   return res.data;
 }
-async function dbDelete(pathStr) {
-  const res = await httpClient.delete(`${FIREBASE_DB}/${pathStr}.json`, { timeout: 15000 });
-  return res.data;
-}
 
-/* ============================================================
-   API KEY CACHE — baca dari DB tiap 60 detik
-   ============================================================ */
+/* ---------- API KEY CACHE ---------- */
 let cachedKeys = null;
 let cacheTime = 0;
 async function getApiKey(platform) {
@@ -94,7 +85,7 @@ const ENDPOINTS = {
   vidssave: 'vidssave', fastdl: 'fastdl', cnvmp3: 'cnvmp3'
 };
 
-/* ---------- URL GUARD (SSRF) ---------- */
+/* ---------- URL GUARD ---------- */
 const BLOCKED_HOSTS = /^(localhost|127\.|10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|169\.254\.|0\.0\.0\.0|\[?::1\]?)/i;
 function validateUrl(url) {
   if (!url || typeof url !== 'string') throw new Error('URL wajib diisi');
@@ -112,7 +103,6 @@ const AUDIO_EXT = /\.(mp3|m4a|wav|opus|aac|ogg)(\?|$|#)/i;
 const VIDEO_EXT = /\.(mp4|mov|webm|mkv|flv|m3u8)(\?|$|#)/i;
 const IMAGE_EXT = /\.(jpg|jpeg|png|webp|gif|bmp)(\?|$|#)/i;
 const THUMB_KEYS = new Set(['thumbnail','thumb','thumbs','cover','image','poster','avatar','profile','pfp','preview','pic','picture']);
-
 const isUrl = s => typeof s === 'string' && /^https?:\/\//i.test(s);
 
 function pickLabelFromKey(key) {
@@ -219,7 +209,7 @@ function normalize(data, platform, sourceUrl) {
   return { ok: true, title, thumbnail, duration, author, platform, sourceUrl, formats: finalFormats };
 }
 
-/* ---------- JEREXD (pakai API key dari DB kalau ada) ---------- */
+/* ---------- JEREXD ---------- */
 async function callJerexd(endpoint, url, platform) {
   const key = await getApiKey(platform || 'aio');
   const params = new URLSearchParams({ apikey: key, url });
@@ -353,7 +343,7 @@ app.post('/download/:platform', dlLimiter, async (req, res) => {
 });
 
 /* ============================================================
-   API: TOOLS (dari Realtime DB)
+   API: TOOLS
    ============================================================ */
 app.get('/tools', async (req, res) => {
   try {
@@ -375,9 +365,7 @@ app.get('/tools', async (req, res) => {
 app.get('/tools/:id', async (req, res) => {
   try {
     const id = String(req.params.id || '').toLowerCase();
-    if (!/^[a-z0-9-]+$/.test(id)) {
-      return res.status(400).json({ ok: false, error: 'ID tidak valid' });
-    }
+    if (!/^[a-z0-9-]+$/.test(id)) return res.status(400).json({ ok: false, error: 'ID tidak valid' });
     const tool = await dbGet('tools/' + id);
     if (!tool) return res.status(404).json({ ok: false, error: 'Tool tidak ditemukan' });
     res.json({ ok: true, ...tool });
@@ -400,7 +388,7 @@ app.get('/config', async (req, res) => {
 });
 
 /* ============================================================
-   API: API KEYS (untuk admin panel)
+   API: API KEYS
    ============================================================ */
 app.get('/apikeys', async (req, res) => {
   try {
@@ -418,34 +406,10 @@ app.put('/apikeys/:platform', async (req, res) => {
     const key = String((req.body && req.body.key) || '').trim();
     if (!key) return res.status(400).json({ ok: false, error: 'Key kosong' });
     await dbPut('apiKeys/' + p, key);
-    // reset cache supaya langsung kepakai
     cachedKeys = null; cacheTime = 0;
     res.json({ ok: true });
   } catch (e) {
     res.status(502).json({ ok: false, error: 'Gagal simpan api key' });
-  }
-});
-
-/* ============================================================
-   API: STATS (opsional — untuk dashboard admin)
-   ============================================================ */
-app.get('/stats', async (req, res) => {
-  try {
-    const [users, downloads, usage, activity] = await Promise.all([
-      dbGet('stats/users').catch(() => null),
-      dbGet('stats/downloads').catch(() => null),
-      dbGet('stats/toolUsage').catch(() => null),
-      dbGet('stats/activity').catch(() => null)
-    ]);
-    res.json({
-      ok: true,
-      users: users ? Object.keys(users).length : 0,
-      downloads: typeof downloads === 'number' ? downloads : (downloads ? Object.keys(downloads).length : 0),
-      usage: usage || {},
-      activity: activity || {}
-    });
-  } catch (e) {
-    res.status(502).json({ ok: false, error: 'Gagal ambil stats' });
   }
 });
 
@@ -499,17 +463,17 @@ app.use((err, req, res, next) => {
   res.status(500).json({ ok: false, error: 'Internal server error' });
 });
 
-/* ---------- GRACEFUL SHUTDOWN ---------- */
+/* ---------- START ---------- */
 const server = app.listen(PORT, () => {
-  console.log(`
-  ███ NDRATIK v5.3 ███
-  ✅ http://localhost:${PORT}
-  🔗 Jerexd : ${JEREXD_KEY ? 'OK' : 'MISSING'}
-  🔗 Apify  : ${APIFY_TOKEN ? 'OK' : 'MISSING'}
-  🗄️  DB     : ${FIREBASE_DB}
-  📡 Platforms: ${Object.keys(ENDPOINTS).length}
-  🛠️  Tools sync: aktif (Realtime DB)
-  `);
+  console.log('');
+  console.log('  ███ NDRATIK v5.3 ███');
+  console.log('  ✅ http://localhost:' + PORT);
+  console.log('  🔗 Jerexd : ' + (JEREXD_KEY ? 'OK' : 'MISSING'));
+  console.log('  🔗 Apify  : ' + (APIFY_TOKEN ? 'OK' : 'MISSING'));
+  console.log('  🗄️  DB     : ' + FIREBASE_DB);
+  console.log('  📡 Platforms: ' + Object.keys(ENDPOINTS).length);
+  console.log('  🛠️  Tools sync: aktif (Realtime DB)');
+  console.log('');
 });
 function shutdown(signal) {
   console.log(`\n${signal} received, shutting down...`);
