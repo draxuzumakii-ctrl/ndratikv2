@@ -1,14 +1,7 @@
 {
   "version": 2,
+  "regions": ["sin1"],
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index.js" },
-    { "source": "/download/(.*)", "destination": "/api/index.js" },
-    { "source": "/tools", "destination": "/api/index.js" },
-    { "source": "/tools/(.*)", "destination": "/api/index.js" },
-    { "source": "/config", "destination": "/api/index.js" },
-    { "source": "/apikeys", "destination": "/api/index.js" },
-    { "source": "/apikeys/(.*)", "destination": "/api/index.js" },
-    { "source": "/platforms", "destination": "/api/index.js" },
-    { "source": "/health", "destination": "/api/index.js" }
+    { "source": "/api/(.*)", "destination": "/api/index.js" }
   ]
 }
