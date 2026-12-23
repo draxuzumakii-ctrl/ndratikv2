@@ -6,6 +6,10 @@ const express = require('express');
 const axios = require('axios');
 const cors = require('cors');
 const crypto = require('crypto');
+const net = require('net');
+const dns = require('dns');
+const http = require('http');
+const https = require('https');
 
 const app = express();
 
@@ -87,7 +91,8 @@ const dbDelete = path => dbRequest('delete', path);
 const FIREBASE_API_KEY = process.env.FIREBASE_API_KEY || 'AIzaSyCzFNu3rM-pgIVxicaGyf23V7-SiBUWI-A';
 async function requireAdmin(req, res, next) {
   const allowed = String(process.env.ADMIN_EMAILS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
-  if (!allowed.length) return res.status(503).json({ ok: false, error: 'ADMIN_EMAILS belum diset di server' });
+  const uids = String(process.env.ADMIN_UIDS || '').split(',').map(x => x.trim()).filter(Boolean);
+  if (!allowed.length && !uids.length) return res.status(503).json({ ok: false, error: 'ADMIN_EMAILS belum diset di server' });
   const token = String(req.headers.authorization || '').replace(/^Bearer /, '');
   if (!token) return res.status(401).json({ ok: false, error: 'Login dulu' });
   try {
@@ -96,7 +101,9 @@ async function requireAdmin(req, res, next) {
       { idToken: token }, { timeout: 10000 }
     );
     const user = r.data.users && r.data.users[0];
-    if (!user || !allowed.includes(String(user.email).toLowerCase())) {
+    const byUid = !!user && uids.includes(user.localId);
+    const byEmail = !!user && user.emailVerified === true && allowed.includes(String(user.email).toLowerCase());
+    if (!byUid && !byEmail) {
       return res.status(403).json({ ok: false, error: 'Akun ini bukan admin' });
     }
     next();
@@ -140,14 +147,32 @@ const ENDPOINTS = {
 };
 
 /* ---------- URL GUARD ---------- */
-const BLOCKED_HOSTS = /^(localhost|127\.|10\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|169\.254\.|0\.0\.0\.0|\[?::1\]?)/i;
+const PRIVATE_NETS = new net.BlockList();
+for (const [ip, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16],
+  ['172.16.0.0', 12], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 4], ['240.0.0.0', 4]]) PRIVATE_NETS.addSubnet(ip, bits, 'ipv4');
+for (const [ip, bits] of [['::', 128], ['::1', 128], ['64:ff9b::', 96], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8]]) PRIVATE_NETS.addSubnet(ip, bits, 'ipv6');
+const isPrivateIp = ip => PRIVATE_NETS.check(ip, net.isIPv6(ip) ? 'ipv6' : 'ipv4');
+
+/* cek hasil DNS tepat sebelum koneksi dibuka (termasuk saat redirect) */
+function safeLookup(hostname, options, cb) {
+  dns.lookup(hostname, { ...options, all: true }, (err, list) => {
+    if (err) return cb(err);
+    if (!list.length || list.some(a => isPrivateIp(a.address))) return cb(new Error('Host tidak diizinkan'));
+    if (options.all) return cb(null, list);
+    cb(null, list[0].address, list[0].family);
+  });
+}
+const safeHttpAgent = new http.Agent({ lookup: safeLookup });
+const safeHttpsAgent = new https.Agent({ lookup: safeLookup });
+
 function validateUrl(url) {
   if (!url || typeof url !== 'string') throw new Error('URL wajib diisi');
   if (url.length > 2048) throw new Error('URL terlalu panjang');
   let u;
   try { u = new URL(url); } catch { throw new Error('URL tidak valid'); }
   if (!['http:', 'https:'].includes(u.protocol)) throw new Error('Protocol tidak didukung');
-  if (BLOCKED_HOSTS.test(u.hostname)) throw new Error('Host tidak diizinkan');
+  const host = u.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '').toLowerCase();
+  if (host === 'localhost' || host.endsWith('.localhost') || (net.isIP(host) && isPrivateIp(host))) throw new Error('Host tidak diizinkan');
   return u;
 }
 
@@ -181,6 +206,7 @@ function detectType(url, label, key) {
 function isMediaUrl(url, key) {
   const u = url.toLowerCase();
   const k = (key || '').toLowerCase();
+  if (/^(images|photos|slides)$/.test(k)) return true;
   if (IMAGE_EXT.test(u)) return false;
   if (THUMB_KEYS.has(k)) return false;
   if (AUDIO_EXT.test(u) || VIDEO_EXT.test(u)) return true;
@@ -203,8 +229,10 @@ function normalize(data, platform, sourceUrl, audioOnly) {
   const thumbnail = root.thumbnail || root.thumb || root.cover || root.image || root.poster ||
                     root.avatar || data.thumbnail || data.thumb || data.cover || data.poster || '';
   const duration = root.duration || root.duration_seconds || data.duration || 0;
-  const author = root.author || root.username || root.uploader || root.nickname ||
-                 data.author || data.username || data.uploader || '';
+  const rawAuthor = root.author || root.username || root.uploader || root.nickname ||
+                    data.author || data.username || data.uploader || '';
+  const author = typeof rawAuthor === 'string' ? rawAuthor
+    : String((rawAuthor && (rawAuthor.nickname || rawAuthor.name || rawAuthor.username || rawAuthor.unique_id)) || '');
 
   const formats = [];
   const seen = new Set();
@@ -272,13 +300,18 @@ function normalize(data, platform, sourceUrl, audioOnly) {
   const unique = [];
   const keySet = new Set();
   for (const f of filtered) {
-    const k = (f.label || '').toLowerCase() + '|' + (f.type || '').toLowerCase();
+    /* foto carousel: tiap URL beda = file beda (URL kembar sudah dibuang di addFormat) */
+    const isImage = /image|foto|photo/i.test(f.type + ' ' + f.label);
+    const k = isImage ? f.url : (f.label || '').toLowerCase() + '|' + (f.type || '').toLowerCase();
     if (keySet.has(k)) continue;
     keySet.add(k);
     unique.push(f);
   }
 
-  const finalFormats = unique.slice(0, 12);
+  const finalFormats = unique.slice(0, 40);
+  let photo = 0;
+  const photos = finalFormats.filter(f => f.label === 'Foto');
+  if (photos.length > 1) for (const f of photos) f.label = 'Foto ' + (++photo);
   if (!finalFormats.length) return { ok: false, error: 'Tidak ada URL media ditemukan' };
 
   return { ok: true, title, thumbnail, duration, author, platform, sourceUrl, formats: finalFormats };
@@ -541,6 +574,8 @@ app.post('/api/download/:platform', limit('dl', 20), async (req, res) => {
 /* ---------- PROXY DOWNLOAD ---------- */
 app.get('/api/proxy', limit('px', 40), async (req, res) => {
   try {
+    /* tolak hotlink dari situs lain (tidak menghalangi script/bot) */
+    if (req.headers['sec-fetch-site'] === 'cross-site') return res.status(403).json({ ok: false, error: 'Akses ditolak' });
     const target = req.query.url;
     const filename = String(req.query.filename || 'ndratik-file').replace(/[^\w.\-]/g, '_');
     validateUrl(target);
@@ -557,12 +592,21 @@ app.get('/api/proxy', limit('px', 40), async (req, res) => {
         'Accept-Language': 'en-US,en;q=0.9'
       },
       validateStatus: () => true,
+      httpAgent: safeHttpAgent,
+      httpsAgent: safeHttpsAgent,
+      proxy: false,
       /* redirect ke alamat internal juga ditolak */
       beforeRedirect: o => validateUrl(o.href)
     });
 
     if (upstream.status >= 400) {
       return res.status(upstream.status).json({ ok: false, error: 'Upstream HTTP ' + upstream.status });
+    }
+
+    const ctype = String(upstream.headers['content-type'] || '').toLowerCase();
+    if (!/^(video\/|audio\/|image\/(?!svg)|(application|binary)\/(octet-stream|zip|java-archive|vnd\.apple\.mpegurl|x-mpegurl))/.test(ctype)) {
+      upstream.data.destroy();
+      return res.status(415).json({ ok: false, error: 'Bukan file media' });
     }
 
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
