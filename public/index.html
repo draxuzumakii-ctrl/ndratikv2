@@ -1036,13 +1036,15 @@ html[data-mode="light"] .quick-dock { background: rgba(255,255,255,0.92); }
 /* ============ API CONFIG ============ */
 const NDRATIK_API = {
   baseUrl: window.location.origin,
-  timeout: 60000,
+  timeout: 20000, // Vercel Hobby max 10s untuk function
   endpoints: {
     download: (platform) => `/download/${platform}`,
     tools: '/tools',
+    toolsDetail: (id) => `/tools/${id}`,
     platforms: '/platforms',
     health: '/health',
-    config: '/config'
+    config: '/config',
+    apikeys: '/apikeys'
   }
 };
 
@@ -1513,10 +1515,13 @@ async function openTool(id) {
   modal.classList.add('open');
 
   try {
-    const res = await fetch(
-      NDRATIK_API.baseUrl + NDRATIK_API.endpoints.tools + '/' + encodeURIComponent(id),
-      { headers: { 'Accept': 'application/json' } }
-    );
+    const url = NDRATIK_API.endpoints.toolsDetail
+      ? NDRATIK_API.endpoints.toolsDetail(id)
+      : NDRATIK_API.endpoints.tools + '/' + encodeURIComponent(id);
+
+    const res = await fetch(NDRATIK_API.baseUrl + url, {
+      headers: { 'Accept': 'application/json' }
+    });
 
     if (res.status === 404) throw new Error('Tool tidak ditemukan di server. Pastikan sudah di-upload dari Admin Panel.');
     if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -1524,28 +1529,23 @@ async function openTool(id) {
     const detail = await res.json();
     if (!detail || !detail.html) throw new Error('Tool tidak punya HTML');
 
-    // Bersihkan HTML dari script eksternal (biar aman di sandbox)
-    const safeHtml = detail.html
-      .replace(/<script\b[^>]*src\s*=\s*["'][^"']+["'][^>]*>/gi, '');
-
-    // Inject CSP meta agar tool tidak bisa fetch keluar
+    const safeHtml = detail.html.replace(/<script\b[^>]*src\s*=\s*["'][^"']+["'][^>]*>/gi, '');
     const withCsp = safeHtml.replace(
       /<head([^>]*)>/i,
       `<head$1><meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src * data: blob:; media-src * data: blob:; connect-src 'none';">`
     );
 
     const blob = new Blob([withCsp], { type: 'text/html' });
-    const url = URL.createObjectURL(blob);
+    const objUrl = URL.createObjectURL(blob);
 
     wrap.innerHTML = '';
     const iframe = document.createElement('iframe');
     iframe.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals');
     iframe.setAttribute('referrerpolicy', 'no-referrer');
-    iframe.src = url;
+    iframe.src = objUrl;
     wrap.appendChild(iframe);
 
-    // Revoke setelah 60 detik (iframe sudah load dari memori)
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    setTimeout(() => URL.revokeObjectURL(objUrl), 60000);
   } catch (e) {
     wrap.innerHTML = `
       <div style="padding:24px;text-align:center">
