@@ -1741,10 +1741,12 @@ html[data-mode="light"] .audio-player-custom {
 
 /* ---------- 16. TOOL LAB ---------- */
 .tool-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 16px;
 }
+.tool-grid > * { flex: 1 1 280px; max-width: 380px; min-width: 0; }
 .tool-card {
   padding: 24px;
   background: rgba(18,20,24,0.6);
@@ -2996,9 +2998,6 @@ html[data-mode="light"] :is(.console, .result-panel, .step, .platform-card, .pla
       <div class="tool-skeleton"></div>
       <div class="tool-skeleton"></div>
     </div>
-    <div class="tool-lab-note" data-appear>
-      <strong>Admin?</strong> Upload HTML tool melalui panel admin (memerlukan backend).
-    </div>
   </div>
 </section>
 
@@ -3015,12 +3014,25 @@ html[data-mode="light"] :is(.console, .result-panel, .step, .platform-card, .pla
 </section>
 
 <section id="links" class="hidden">
+  <style>
+    .ads { overflow:hidden; max-width:1160px; margin:0 auto; }
+    @media (min-width:900px) { .ads { -webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent); mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent); } .ad { width:320px; } }
+    .ads-track { display:flex; width:max-content; animation:ads linear infinite; }
+    .ads:hover .ads-track, .ads:focus-within .ads-track, .ads:active .ads-track { animation-play-state:paused; }
+    .ad { display:block; width:min(76vw,300px); margin-right:14px; flex-shrink:0; border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; background:var(--surface); color:inherit; text-decoration:none; overflow-wrap:anywhere; }
+    .ad-img { position:relative; aspect-ratio:16/9; display:grid; place-items:center; padding:12px; text-align:center; font-weight:700; font-size:22px; color:#fff; background:var(--accent); }
+    .ad-img img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+    .ad-body { padding:12px 14px; }
+    .ad-body p { opacity:.7; font-size:13px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    @keyframes ads { to { transform:translateX(-50%); } }
+    @media (prefers-reduced-motion:reduce) { .ads { overflow-x:auto; } .ads-track { animation:none; margin:0 auto; } .ads { -webkit-mask-image:none; mask-image:none; } .ad[aria-hidden] { display:none; } }
+  </style>
   <div class="wrap">
     <div class="section-head">
-      <h2>Website <em>lainnya.</em></h2>
+      <h2 id="linkTitle">Website <em>lainnya.</em></h2>
     </div>
-    <div class="tool-grid" id="linkGrid"></div>
   </div>
+  <div class="ads"><div class="ads-track" id="linkGrid"></div></div>
 </section>
 
 <!-- ============================================================
@@ -3061,7 +3073,7 @@ html[data-mode="light"] :is(.console, .result-panel, .step, .platform-card, .pla
       </div>
     </div>
     <div class="footer-bottom">
-      <span>© 2025 <strong>NDRATIK v6.1</strong> — Dibuat oleh <strong>Mahendra</strong> (<a href="https://www.tiktok.com/@ryedz.id" target="_blank" rel="noreferrer" style="color:var(--accent)">@ryedz.id</a>)</span>
+      <span>© <span id="footYear">2026</span> <strong>NDRATIK v6.1</strong> — Dibuat oleh <strong>Mahendra</strong> (<a href="https://www.tiktok.com/@ryedz.id" target="_blank" rel="noreferrer" style="color:var(--accent)">@ryedz.id</a>)</span>
       <span>Hormati hak cipta. Gunakan hanya untuk konten yang diizinkan.</span>
     </div>
   </div>
@@ -4322,14 +4334,7 @@ function applySettings(c) {
     $$(`a[href="#${id}"]`).forEach(a => a.classList.toggle('hidden', off));
   });
 
-  const list = (c.links || []).filter(l => /^https:\/\//i.test(l.url));
-  $('#links').classList.toggle('hidden', !list.length);
-  $('#linkGrid').innerHTML = list.map(l => `
-    <a class="tool-card" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" style="display:block;text-decoration:none;color:inherit;overflow-wrap:anywhere">
-      <h3>${esc(l.name)}</h3>
-      ${l.description ? `<p>${esc(l.description)}</p>` : ''}
-      <p><u>${esc(l.url.replace(/^https:\/\//i, '').split('/')[0])}</u></p>
-    </a>`).join('');
+  renderAds(c);
 
   const faq = JSON.stringify(c.faq || []);
   if (faq !== adminFaq) {
@@ -4349,6 +4354,32 @@ function applySettings(c) {
   let style = document.getElementById('adminStyle');
   if (!style) { style = document.createElement('style'); style.id = 'adminStyle'; document.head.appendChild(style); }
   style.textContent = css;
+}
+
+document.getElementById('footYear').textContent = new Date().getFullYear();
+
+/* ---------- SLIDER IKLAN ---------- */
+let adsKey = '';
+function renderAds(c) {
+  const list = (c.links || []).filter(l => /^https:\/\//i.test(l.url));
+  const key = JSON.stringify([list, c.linkTitle, c.linkSpeed]);
+  if (key === adsKey) return;
+  adsKey = key;
+  $('#links').classList.toggle('hidden', !list.length);
+  if (c.linkTitle) $('#linkTitle').textContent = c.linkTitle;
+  else $('#linkTitle').innerHTML = 'Website <em>lainnya.</em>';
+  if (!list.length) return;
+  /* diulang sampai cukup lebar, lalu digandakan supaya putarannya tanpa jeda */
+  const set = [];
+  while (set.length < 6 || set.length < list.length) set.push(...list);
+  const card = (l, i) => `
+    <a class="ad" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer sponsored" ${i >= list.length ? 'aria-hidden="true" tabindex="-1"' : ''}>
+      <div class="ad-img">${esc(l.name)}${/^(https:\/\/|\/api\/img\/)/.test(l.image) ? `<img src="${esc(l.image)}" alt="" onerror="this.remove()"/>` : ''}</div>
+      <div class="ad-body"><strong>${esc(l.name)}</strong><p>${esc(l.description || l.url.replace(/^https:\/\//i, '').split('/')[0])}</p></div>
+    </a>`;
+  const track = $('#linkGrid');
+  track.innerHTML = [...set, ...set].map(card).join('');
+  track.style.animationDuration = set.length * (c.linkSpeed || 6) + 's';
 }
 
 /* ---------- LAPORKAN LINK GAGAL ---------- */

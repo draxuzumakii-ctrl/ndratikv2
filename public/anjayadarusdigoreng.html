@@ -24,6 +24,7 @@ button:disabled { opacity:.5; cursor:default; }
 input,select,textarea { width:100%; min-height:42px; padding:9px 12px; background:var(--field); border:1px solid var(--border); border-radius:10px; }
 input[type=checkbox] { width:20px; min-height:20px; accent-color:var(--accent); flex-shrink:0; }
 input[type=color] { padding:4px; }
+.thumb { display:block; width:100%; max-width:320px; aspect-ratio:16/9; object-fit:cover; border-radius:10px; margin-bottom:8px; }
 textarea { min-height:90px; resize:vertical; }
 label { display:block; font-weight:600; font-size:13px; }
 .hidden { display:none !important; }
@@ -134,7 +135,7 @@ const FORMS = {
 };
 const MENU = [
   ['Pantau', [['overview','Ringkasan'],['errors','Log Error'],['reports','Laporan Pengguna'],['activity','Aktivitas Admin']]],
-  ['Kelola', [['tools','Tools'],['links','Website Lain'],['platforms','Platform'],['announce','Pengumuman'],['content','Konten'],['faq','FAQ'],['samples','Contoh Media'],['appearance','Tampilan']]],
+  ['Kelola', [['tools','Tools'],['links','Iklan / Website Lain'],['platforms','Platform'],['announce','Pengumuman'],['content','Konten'],['faq','FAQ'],['samples','Contoh Media'],['appearance','Tampilan']]],
   ['Sistem', [['api','API & Koneksi'],['limits','Batas & Keamanan'],['backup','Backup'],['system','Status Sistem']]]
 ];
 
@@ -366,18 +367,34 @@ const PAGES = {
   links(el) {
     const items = (config.links || []).map(l => ({ ...l }));
     const draw = () => {
-      el.innerHTML = `<h2>Website Lain</h2><p class="muted" style="margin-bottom:12px">Tampil di bagian bawah beranda. Maksimal 30. Tekan Simpan setelah selesai.</p>
+      el.innerHTML = `<h2>Iklan / Website Lain</h2><p class="muted" style="margin-bottom:12px">Tampil sebagai slider berjalan di bagian bawah beranda. Maksimal 30. Tekan Simpan setelah selesai.</p>
+        <div class="card"><div class="field"><label for="f-linkTitle">Judul bagian</label><input id="f-linkTitle" data-k="linkTitle" maxlength="40" placeholder="Website lainnya." value="${esc(config.linkTitle)}"/></div>
+          <div class="field"><label for="f-linkSpeed">Kecepatan jalan</label><select id="f-linkSpeed" data-k="linkSpeed">${[[9,'Pelan'],[6,'Normal'],[3,'Cepat']].map(([v, n]) => `<option value="${v}" ${(config.linkSpeed || 6) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
         ${items.map((l, i) => `<div class="card">
           <div class="field"><label for="ln${i}">Nama website</label><input id="ln${i}" data-i="${i}" data-f="name" maxlength="60" value="${esc(l.name)}"/></div>
           <div class="field"><label for="lu${i}">URL</label><input id="lu${i}" type="url" data-i="${i}" data-f="url" maxlength="500" placeholder="https://contoh.com" value="${esc(l.url)}"/></div>
+          <div class="field"><label for="li${i}">Thumbnail (gambar dari HP, paling pas 16:9)</label>${l.image ? `<img class="thumb" src="${esc(l.image)}" alt=""/>` : ''}<input id="li${i}" type="file" accept="image/*" data-i="${i}" data-img="1"/>${l.image ? `<button type="button" data-noimg="${i}">Hapus gambar</button>` : ''}</div>
           <div class="field"><label for="ld${i}">Deskripsi</label><textarea id="ld${i}" data-i="${i}" data-f="description" maxlength="200">${esc(l.description)}</textarea></div>
           <div class="row"><button type="button" data-move="-1" data-i="${i}">Naik</button><button type="button" data-move="1" data-i="${i}">Turun</button><button type="button" class="danger" data-remove="${i}">Hapus</button></div></div>`).join('')}
         <button type="button" id="addLink" ${items.length >= 30 ? 'disabled' : ''}>Tambah website</button>`;
     };
     const sync = () => { config.links = items; setDirty(); };
-    el.oninput = e => { const { i, f } = e.target.dataset; if (f) { items[i][f] = e.target.value; sync(); } };
+    el.oninput = e => {
+      const { i, f, k } = e.target.dataset;
+      if (f) { items[i][f] = e.target.value; sync(); }
+      if (k) { config[k] = k === 'linkSpeed' ? Number(e.target.value) : e.target.value; setDirty(); }
+    };
     /* tambahkan https:// kalau admin hanya mengetik domain */
     el.onchange = e => {
+      if (e.target.dataset.img) {
+        const item = items[e.target.dataset.i], file = e.target.files[0];
+        if (file) run(async () => {
+          toast('Mengupload gambar...');
+          item.image = (await api('/api/images', 'POST', { data: await shrink(file) })).url;
+          sync(); if (page === 'links') draw();
+        }, 'Gambar terupload, jangan lupa Simpan');
+        return;
+      }
       const { i, f } = e.target.dataset, v = e.target.value.trim();
       if (f === 'url' && v && !/^[a-z]+:/i.test(v)) { e.target.value = items[i].url = 'https://' + v; sync(); }
     };
@@ -385,6 +402,7 @@ const PAGES = {
       const b = e.target.closest('button');
       if (!b) return;
       if (b.id === 'addLink') items.push({ name: '', url: '', description: '' });
+      else if (b.dataset.noimg !== undefined) items[+b.dataset.noimg].image = '';
       else if (b.dataset.remove !== undefined) items.splice(+b.dataset.remove, 1);
       else if (b.dataset.move) { const i = +b.dataset.i, j = i + +b.dataset.move; if (!items[j]) return; [items[i], items[j]] = [items[j], items[i]]; }
       else return;
@@ -472,6 +490,19 @@ async function logPage(el, kind, title, row) {
     if (copy) run(() => navigator.clipboard.writeText(copy), 'Link disalin');
     if (del) run(async () => { await api(`/api/admin/logs/${kind}/${del}`, 'DELETE'); await show(page); });
   };
+}
+
+/* potong ke 16:9 dan kecilkan sebelum diupload */
+async function shrink(file) {
+  const bmp = await createImageBitmap(file).catch(() => { throw new Error('File bukan gambar yang didukung'); });
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = 640; c.height = 360;
+  const scale = Math.max(c.width / bmp.width, c.height / bmp.height);
+  g.fillStyle = '#121418'; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(bmp, (c.width - bmp.width * scale) / 2, (c.height - bmp.height * scale) / 2, bmp.width * scale, bmp.height * scale);
+  let q = .8, data = c.toDataURL('image/jpeg', q);
+  while (data.length > 200000 && q > .3) data = c.toDataURL('image/jpeg', q -= .1);
+  return data;
 }
 
 /* ---------- NAVIGASI ---------- */
