@@ -538,6 +538,11 @@ function cleanSamples(input) {
 const https_ = v => (/^https:\/\//i.test(String(v || '').trim()) ? text(v, 500).trim() : '');
 const num = (v, min, max, def) => (v === '' || v == null || isNaN(v) ? def : Math.min(max, Math.max(min, Math.round(Number(v)))));
 const list = (v, re, n) => (Array.isArray(v) ? v : []).filter(x => re.test(x)).slice(0, n);
+/* thumbnail disimpan terpisah supaya /api/config tetap ringan */
+const IMG_DATA = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+=*)$/;
+const IMG_ID = /^[a-f0-9]{16}$/;
+const validImage = d => typeof d === 'string' && d.length <= 300000 && IMG_DATA.test(d);
+const cleanImage = v => (/^\/api\/img\/[a-f0-9]{16}$/.test(v) ? v : https_(v));
 function cleanConfig(b = {}) {
   return {
     bannerText: text(b.bannerText, 200), bannerLink: https_(b.bannerLink),
@@ -553,8 +558,9 @@ function cleanConfig(b = {}) {
     disabled: list(b.disabled, /^[a-z]{1,20}$/, 40),
     hidden: list(b.hidden, /^(fitur|cara-pakai|platform|playground|toollab|faq)$/, 6),
     faq: (Array.isArray(b.faq) ? b.faq : []).filter(f => f && f.q && f.a).slice(0, 20).map(f => ({ q: text(f.q, 150), a: text(f.a, 600) })),
-    links: (Array.isArray(b.links) ? b.links : []).map(l => ({ name: text(l && l.name, 60).trim(), url: https_(l && l.url), description: text(l && l.description, 200) }))
+    links: (Array.isArray(b.links) ? b.links : []).map(l => ({ name: text(l && l.name, 60).trim(), url: https_(l && l.url), description: text(l && l.description, 200), image: cleanImage(l && l.image) }))
       .filter(l => l.name && l.url).slice(0, 30),
+    linkTitle: text(b.linkTitle, 40), linkSpeed: num(b.linkSpeed, 2, 20, 6),
     samples: cleanSamples(b.samples),
     updatedAt: Date.now()
   };
@@ -646,11 +652,31 @@ app.post('/api/admin/test', requireAdmin, async (req, res) => {
   }
 });
 
+/* ---------- THUMBNAIL IKLAN ---------- */
+app.post('/api/images', requireAdmin, adminRoute(async (req, res) => {
+  const data = (req.body || {}).data;
+  if (!validImage(data)) return res.status(400).json({ ok: false, error: 'Gambar tidak valid atau terlalu besar' });
+  const id = crypto.randomBytes(8).toString('hex');
+  await dbPut('linkImages/' + id, data);
+  await audit(req, 'Upload thumbnail');
+  res.json({ ok: true, url: '/api/img/' + id });
+}));
+app.get('/api/img/:id', async (req, res) => {
+  try {
+    const data = IMG_ID.test(req.params.id) ? await dbGet('linkImages/' + req.params.id) : null;
+    if (!validImage(data)) return res.status(404).json({ ok: false, error: 'Not found' });
+    res.setHeader('Content-Type', 'image/jpeg');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.end(Buffer.from(data.match(IMG_DATA)[1], 'base64'));
+  } catch { res.status(502).json({ ok: false, error: 'Gagal ambil gambar' }); }
+});
+
 /* ---------- ADMIN: BACKUP (API key sengaja tidak ikut) ---------- */
 app.get('/api/admin/backup', requireAdmin, adminRoute(async (req, res) => {
-  const [config, tools, trash] = await Promise.all(['config', 'tools', 'trash'].map(dbGet));
+  const [config, tools, trash, images] = await Promise.all(['config', 'tools', 'trash', 'linkImages'].map(dbGet));
   await audit(req, 'Unduh backup');
-  res.json({ ok: true, backup: { version: 1, ts: Date.now(), config: config || {}, tools: tools || {}, trash: trash || {} } });
+  res.json({ ok: true, backup: { version: 1, ts: Date.now(), config: config || {}, tools: tools || {}, trash: trash || {}, images: images || {} } });
 }));
 app.post('/api/admin/restore', requireAdmin, adminRoute(async (req, res) => {
   let b = req.body || {};
@@ -665,6 +691,9 @@ app.post('/api/admin/restore', requireAdmin, adminRoute(async (req, res) => {
     if (!validId(id) || !t || !/<html|<body/i.test(t.html)) continue;
     await dbPut('tools/' + id, { ...toolMeta(t), id, html: String(t.html), ts: Number(t.ts) || Date.now(), size: Buffer.byteLength(String(t.html)) });
     count++;
+  }
+  for (const [id, data] of Object.entries(b.images || {})) {
+    if (IMG_ID.test(id) && validImage(data)) await dbPut('linkImages/' + id, data);
   }
   if (b.config) { cfgCache = cleanConfig(b.config); cfgTime = Date.now(); await dbPut('config', cfgCache); }
   await audit(req, 'Restore backup, ' + count + ' tool');
