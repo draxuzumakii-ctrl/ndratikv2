@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex,nofollow" />
+<meta name="theme-color" content="#08090B" />
+<title>NDRATIK Control Center</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml" />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root { --bg:#08090B; --surface:#121418; --field:#1a1d22; --text:#F5F5F5; --muted:#9a9ca4; --border:rgba(255,255,255,.1);
+  --accent:#C4202F; --accent-text:#FF7A84; --ok:#3ddc97; --err:#FF7A84; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font:14px/1.55 'Instrument Sans',system-ui,sans-serif; background:var(--bg); color:var(--text); }
+h1,h2,h3 { font-family:'Bricolage Grotesque','Instrument Sans',system-ui,sans-serif; text-wrap:balance; }
+h2 { font-size:22px; margin-bottom:16px; } h3 { font-size:15px; margin-bottom:10px; }
+button,input,select,textarea { font:inherit; color:inherit; }
+button { cursor:pointer; min-height:40px; padding:8px 14px; border-radius:10px; border:1px solid var(--border); background:var(--field); font-weight:600; }
+button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+button.danger { color:var(--err); }
+button:disabled { opacity:.5; cursor:default; }
+:focus-visible { outline:2px solid var(--accent-text); outline-offset:2px; }
+input,select,textarea { width:100%; min-height:42px; padding:9px 12px; background:var(--field); border:1px solid var(--border); border-radius:10px; }
+input[type=checkbox] { width:20px; min-height:20px; accent-color:var(--accent); flex-shrink:0; }
+input[type=color] { padding:4px; }
+textarea { min-height:90px; resize:vertical; }
+label { display:block; font-weight:600; font-size:13px; }
+.hidden { display:none !important; }
+.muted { color:var(--muted); font-size:13px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px; margin-bottom:14px; min-width:0; }
+.field { margin-bottom:14px; } .field > label { margin-bottom:5px; } .field small { display:block; color:var(--muted); margin-bottom:6px; }
+.check { display:flex; gap:10px; align-items:center; min-height:40px; font-weight:500; }
+.grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); }
+.row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.item { display:flex; gap:10px; justify-content:space-between; flex-wrap:wrap; align-items:center; padding:12px 0; border-top:1px solid var(--border); }
+.item > div:first-child { flex:1; min-width:180px; overflow-wrap:anywhere; }
+.stat b { display:block; font-size:26px; font-variant-numeric:tabular-nums; }
+.chart { display:flex; align-items:flex-end; gap:2px; height:120px; }
+.chart i { flex:1; background:var(--accent); border-radius:4px 4px 0 0; min-height:2px; }
+header { position:sticky; top:0; z-index:5; display:flex; gap:10px; align-items:center; padding:10px 14px; background:var(--surface); border-bottom:1px solid var(--border); }
+header img { width:32px; height:32px; } header strong { flex:1; }
+nav { position:fixed; z-index:20; top:0; bottom:0; left:0; width:260px; padding:14px; overflow-y:auto; background:var(--surface); border-right:1px solid var(--border); transform:translateX(-100%); visibility:hidden; transition:transform .25s ease,visibility .25s; }
+nav.open { transform:none; visibility:visible; }
+nav button { display:block; width:100%; text-align:left; background:none; border:0; margin-top:2px; }
+nav button.active { background:var(--accent); color:#fff; }
+nav p { margin:14px 0 4px; color:var(--muted); font-size:12px; }
+#scrim { position:fixed; inset:0; z-index:15; background:rgba(0,0,0,.6); }
+main { padding:18px 14px 110px; max-width:860px; margin:0 auto; }
+#savebar { position:fixed; z-index:10; left:12px; right:12px; bottom:12px; max-width:520px; margin:0 auto; display:flex; gap:10px; align-items:center; padding:10px 12px; background:var(--surface); border:1px solid var(--accent); border-radius:14px; }
+#savebar span { flex:1; font-size:13px; }
+#toast { position:fixed; z-index:40; left:16px; right:16px; bottom:84px; max-width:380px; margin:0 auto; padding:11px 14px; background:var(--field); border:1px solid var(--border); border-radius:12px; text-align:center; }
+#login { position:fixed; inset:0; z-index:30; background:var(--bg); display:grid; place-items:center; padding:18px; }
+#login form { width:100%; max-width:360px; text-align:center; } #login img { width:56px; margin:0 auto 10px; display:block; }
+#login .field { text-align:left; }
+#preview { position:fixed; inset:0; z-index:35; background:var(--bg); display:flex; flex-direction:column; gap:8px; padding:12px; }
+#preview iframe { flex:1; border:0; border-radius:12px; background:#fff; }
+@media (min-width:900px) { nav { transform:none; visibility:visible; } #menuBtn,#scrim { display:none; } header,main { margin-left:260px; } #savebar { left:272px; } }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <form class="card" id="loginForm">
+    <img src="logo.svg" alt="" />
+    <h2>Control Center</h2>
+    <div class="field"><label for="email">Email</label><input type="email" id="email" required autocomplete="username" /></div>
+    <div class="field"><label for="pass">Password</label><input type="password" id="pass" required autocomplete="current-password" /></div>
+    <button class="primary" style="width:100%">Masuk</button>
+    <p class="muted" id="loginError" role="alert"></p>
+  </form>
+</div>
+
+<header>
+  <button id="menuBtn" type="button">Menu</button>
+  <img src="logo.svg" alt="" />
+  <strong>NDRATIK</strong>
+  <span class="muted" id="who"></span>
+</header>
+<div id="scrim" class="hidden"></div>
+<nav id="nav" aria-label="Menu admin">
+  <input type="search" id="search" placeholder="Cari menu atau pengaturan" aria-label="Cari menu atau pengaturan" />
+  <div id="navList"></div>
+  <p>Akun</p>
+  <button type="button" id="logout">Keluar</button>
+</nav>
+<main id="main"></main>
+<div id="savebar" class="hidden"><span>Ada perubahan belum disimpan</span><button type="button" id="discard">Batal</button><button type="button" class="primary" id="save">Simpan</button></div>
+<div id="toast" class="hidden" role="status"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+const auth = getAuth(initializeApp({
+  apiKey: "AIzaSyCzFNu3rM-pgIVxicaGyf23V7-SiBUWI-A",
+  authDomain: "ndraapp-71d53.firebaseapp.com",
+  projectId: "ndraapp-71d53",
+  appId: "1:554257825509:web:0ddb79057dfda8172a5e0c"
+}));
+window.startAdmin({
+  login: (e, p) => signInWithEmailAndPassword(auth, e, p),
+  logout: () => signOut(auth),
+  watch: cb => onAuthStateChanged(auth, cb)
+});
+</script>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+let user = null, config = {}, dirty = false, page = 'overview';
+
+const PLATFORMS = 'tiktok:TikTok instagram:Instagram youtube:YouTube facebook:Facebook spotify:Spotify x:X pinterest:Pinterest threads:Threads reddit:Reddit soundcloud:SoundCloud applemusic:Apple_Music bilibili:Bilibili douyin:Douyin rednote:RedNote bandcamp:Bandcamp pixiv:Pixiv terabox:TeraBox capcut:CapCut snackvideo:SnackVideo videy:Videy uc:UC_Drive shopee:Shopee lazada:Lazada tokopedia:Tokopedia linkedin:LinkedIn pixeldrain:Pixeldrain'
+  .split(' ').map(x => x.replace('_', ' ').split(':'));
+const SECTIONS = [['fitur','Keunggulan'],['cara-pakai','Cara Pakai'],['platform','Platform'],['playground','Contoh'],['toollab','Tool Lab'],['faq','FAQ']];
+
+/* [kunci, label, jenis, keterangan] */
+const FORMS = {
+  appearance: ['Tampilan', [
+    ['siteName','Nama website','text'], ['logoUrl','URL logo','url','Link https ke gambar persegi'],
+    ['accent','Warna utama','color','Harus cukup gelap supaya teks putih terbaca'], ['defaultTheme','Tema awal','theme','Berlaku untuk pengunjung yang belum memilih tema'],
+    ['radius','Kelengkungan sudut (0-28)','number'], ['glass','Efek kaca di navbar','bool']]],
+  content: ['Konten', [
+    ['heroTitle','Judul beranda','text','Kosongkan untuk teks bawaan'], ['heroAccent','Kata berwarna di judul','text'], ['heroSub','Deskripsi beranda','area'],
+    ['footerText','Teks footer','area'], ['tiktokUrl','Link TikTok','url'], ['whatsappUrl','Link WhatsApp','url']]],
+  announce: ['Pengumuman', [
+    ['bannerText','Isi pengumuman','area'], ['bannerLink','Link tombol "Selengkapnya"','url'],
+    ['bannerStart','Mulai tampil','time'], ['bannerEnd','Berhenti tampil','time'],
+    ['maintenance','Mode maintenance','bool'], ['maintenanceMessage','Pesan maintenance','text']]],
+  limits: ['Batas & Keamanan', [
+    ['rateDownload','Batas unduh per menit per IP','number'], ['rateProxy','Batas simpan file per menit per IP','number'],
+    ['reports','Terima laporan link gagal','bool'], ['appVersion','Versi aplikasi','text']]]
+};
+const MENU = [
+  ['Pantau', [['overview','Ringkasan'],['errors','Log Error'],['reports','Laporan Pengguna'],['activity','Aktivitas Admin']]],
+  ['Kelola', [['tools','Tools'],['links','Website Lain'],['platforms','Platform'],['announce','Pengumuman'],['content','Konten'],['faq','FAQ'],['samples','Contoh Media'],['appearance','Tampilan']]],
+  ['Sistem', [['api','API & Koneksi'],['limits','Batas & Keamanan'],['backup','Backup'],['system','Status Sistem']]]
+];
+
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(t.timer);
+  t.timer = setTimeout(() => t.classList.add('hidden'), 3500);
+}
+async function api(url, method = 'GET', body) {
+  const headers = { Authorization: 'Bearer ' + await user.getIdToken() };
+  if (body) headers['Content-Type'] = 'application/json';
+  const res = await fetch(url, { method, headers, body: body && JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.ok === false) throw new Error(data.error || 'HTTP ' + res.status);
+  return data;
+}
+/* jalankan aksi dengan pesan error yang terlihat */
+async function run(fn, done) {
+  try { await fn(); if (done) toast(done); }
+  catch (e) { toast('Gagal: ' + e.message); }
+}
+const when = ts => ts ? new Date(ts).toLocaleString('id-ID') : '-';
+function download(name, content, type = 'application/json') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const csv = rows => rows.map(r => r.map(v => '"' + String(v ?? '').replace(/^([=+\-@])/, "'$1").replace(/"/g, '""') + '"').join(',')).join('\n');
+
+/* ---------- FORM PENGATURAN ---------- */
+const localTime = ms => ms ? new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
+const DEFAULTS = { accent: '#C4202F', radius: 16, glass: true, reports: true, rateDownload: 20, rateProxy: 40, defaultTheme: 'dark' };
+const value = k => config[k] === undefined || config[k] === '' ? DEFAULTS[k] ?? '' : config[k];
+function fieldHtml([k, label, type, hint]) {
+  const v = value(k), id = 'f-' + k;
+  if (type === 'bool') return `<div class="field"><label class="check"><input type="checkbox" id="${id}" data-k="${k}" ${v ? 'checked' : ''}/> ${label}</label></div>`;
+  let input;
+  if (type === 'area') input = `<textarea id="${id}" data-k="${k}" maxlength="200">${esc(v)}</textarea>`;
+  else if (type === 'theme') input = `<select id="${id}" data-k="${k}"><option value="dark">Gelap</option><option value="light" ${v === 'light' ? 'selected' : ''}>Terang</option></select>`;
+  else input = `<input id="${id}" data-k="${k}" type="${type === 'time' ? 'datetime-local' : type}" value="${esc(type === 'time' ? localTime(v) : v)}"/>`;
+  return `<div class="field"><label for="${id}">${label}</label>${hint ? `<small>${hint}</small>` : ''}${input}</div>`;
+}
+const luminance = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+  .map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)
+  .reduce((s, c, i) => s + c * [.2126, .7152, .0722][i], 0);
+function setDirty(on = true) { dirty = on; $('#savebar').classList.toggle('hidden', !on); }
+function readField(el) {
+  const k = el.dataset.k;
+  if (el.type === 'checkbox') config[k] = el.checked;
+  else if (el.type === 'datetime-local') config[k] = el.value ? new Date(el.value).getTime() : 0;
+  else if (el.type === 'number') config[k] = el.value === '' ? '' : Number(el.value);
+  else config[k] = el.value;
+}
+async function save() {
+  if (config.accent && 1.05 / (luminance(config.accent) + .05) < 4.5) return toast('Warna utama terlalu terang untuk teks putih');
+  if (config.bannerStart && config.bannerEnd && config.bannerEnd <= config.bannerStart) return toast('Waktu berhenti harus setelah waktu mulai');
+  if ((config.links || []).some(l => !String(l.name || '').trim() || !/^https:\/\/\S+$/i.test(String(l.url || '').trim()))) return toast('Website Lain: nama wajib diisi dan URL harus https://');
+  $('#save').disabled = true;
+  await run(async () => { await api('/api/config', 'PUT', config); setDirty(false); }, 'Tersimpan');
+  $('#save').disabled = false;
+}
+
+/* ---------- HALAMAN ---------- */
+const PAGES = {
+  async overview(el) {
+    const [s, sys] = await Promise.all([api('/api/admin/stats'), api('/api/admin/system')]);
+    let range = 14;
+    const draw = () => {
+      const days = Array.from({ length: range }, (_, i) => new Date(Date.parse(s.today) - (range - 1 - i) * 864e5).toISOString().slice(0, 10));
+      const get = (d, k) => s.daily[d]?.[k] || 0;
+      const sum = k => days.reduce((n, d) => n + get(d, k), 0);
+      const ok = sum('ok'), fail = sum('fail'), max = Math.max(1, ...days.map(d => get(d, 'ok')));
+      const top = Object.entries(s.platform).map(([p, v]) => [p, v.ok || 0, v.fail || 0]).sort((a, b) => b[1] - a[1]);
+      el.innerHTML = `<h2>Ringkasan</h2>
+        <div class="row" style="margin-bottom:12px">${[7, 14, 30].map(n => `<button type="button" data-range="${n}" class="${n === range ? 'primary' : ''}">${n} hari</button>`).join('')}<button type="button" id="exportStats">Ekspor CSV</button></div>
+        <div class="grid">${[['Unduhan hari ini', get(s.today, 'ok')], ['Gagal hari ini', get(s.today, 'fail')], ['Kunjungan hari ini', get(s.today, 'visit')], [`Unduhan ${range} hari`, ok], [`Kunjungan ${range} hari`, sum('visit')], ['Tingkat berhasil', ok + fail ? Math.round(ok / (ok + fail) * 100) + '%' : '-']]
+          .map(([l, v]) => `<div class="card stat"><b>${v}</b><span class="muted">${l}</span></div>`).join('')}</div>
+        <div class="card" style="margin-top:14px"><h3>Unduhan berhasil per hari</h3>
+          <div class="chart">${days.map(d => `<i style="height:${get(d, 'ok') / max * 100}%" title="${d}: ${get(d, 'ok')}"></i>`).join('')}</div>
+          <div class="row muted" style="justify-content:space-between"><span>${days[0]}</span><span>puncak ${max === 1 && !ok ? 0 : max}</span><span>${days.at(-1)}</span></div></div>
+        <div class="card"><h3>Platform terpopuler</h3>${top.slice(0, 8).map(([p, a, b]) => `<div class="item"><div>${esc(p)}</div><span class="muted">${a} berhasil, ${b} gagal</span></div>`).join('') || '<p class="muted">Belum ada data</p>'}</div>
+        <div class="card"><h3>Aksi cepat</h3><div class="row">
+          <button type="button" id="quickMaintenance" class="${config.maintenance ? 'primary' : ''}">${config.maintenance ? 'Matikan' : 'Nyalakan'} maintenance</button>
+          <button type="button" data-go="announce">Buat pengumuman</button><button type="button" data-go="tools">Upload tool</button>
+          <button type="button" id="openSite">Buka website</button></div></div>
+        <div class="card"><h3>Status</h3><p>${sys.db ? 'Database normal' : 'Database bermasalah'} (${sys.dbMs} ms) · ${sys.jerexd ? 'Key Jerexd terpasang' : 'Key Jerexd belum diisi'}</p></div>`;
+      el.querySelectorAll('[data-range]').forEach(b => b.onclick = () => { range = +b.dataset.range; draw(); });
+      el.querySelector('#openSite').onclick = () => window.open('/', '_blank', 'noopener');
+      el.querySelector('#exportStats').onclick = () => download('statistik.csv', csv([['tanggal','berhasil','gagal','kunjungan'], ...days.map(d => [d, get(d, 'ok'), get(d, 'fail'), get(d, 'visit')])]), 'text/csv');
+      el.querySelector('#quickMaintenance').onclick = () => run(async () => {
+        if (dirty) throw new Error('Simpan atau batalkan perubahan lain dulu');
+        if (!confirm(config.maintenance ? 'Matikan maintenance?' : 'Nyalakan maintenance? Unduhan akan ditolak.')) return;
+        const next = { ...config, maintenance: !config.maintenance };
+        await api('/api/config', 'PUT', next);
+        config = next;
+        draw();
+      });
+    };
+    draw();
+  },
+
+  errors: el => logPage(el, 'errors', 'Log Error', i => [i.platform + ': ' + i.message, when(i.ts)]),
+  reports: el => logPage(el, 'reports', 'Laporan Pengguna', i => [i.url, (i.note ? i.note + ' · ' : '') + when(i.ts)]),
+  activity: el => logPage(el, 'audit', 'Aktivitas Admin', i => [i.action, i.who + ' · ' + when(i.ts)]),
+
+  async tools(el) {
+    const data = await api('/api/admin/tools');
+    let q = '';
+    el.innerHTML = `<h2>Tools</h2>
+      <form class="card" id="toolForm"><h3 id="formTitle">Upload tool</h3>
+        <div class="grid">
+          ${[['id','ID (huruf kecil, angka, strip)'],['name','Nama'],['category','Kategori'],['version','Versi']].map(([k, l]) => `<div class="field"><label for="t-${k}">${l}</label><input id="t-${k}" ${k === 'id' ? 'required pattern="[a-z0-9\\-]{1,60}"' : ''}/></div>`).join('')}
+          <div class="field"><label for="t-order">Urutan</label><input id="t-order" type="number" value="0"/></div>
+        </div>
+        <div class="field"><label for="t-description">Deskripsi</label><input id="t-description" maxlength="200"/></div>
+        <div class="field"><label for="t-changelog">Catatan perubahan</label><textarea id="t-changelog" maxlength="500"></textarea></div>
+        <div class="field"><label for="t-file">File HTML (maks 500 KB, kosongkan kalau hanya ubah info)</label><input id="t-file" type="file" accept=".html,text/html"/></div>
+        <label class="check"><input type="checkbox" id="t-active" checked/> Tampilkan di website</label>
+        <div class="row"><button class="primary" id="toolSubmit">Simpan tool</button><button type="reset">Kosongkan</button></div>
+      </form>
+      <div class="card"><h3>Daftar (${data.tools.length})</h3><input type="search" id="toolSearch" placeholder="Cari tool" aria-label="Cari tool"/><div id="toolList"></div></div>
+      <div class="card"><h3>Sampah (${data.trash.length})</h3>${data.trash.map(t => `<div class="item"><div>${esc(t.name || t.id)}</div><div class="row"><button type="button" data-restore="${esc(t.id)}">Pulihkan</button><button type="button" class="danger" data-purge="${esc(t.id)}">Hapus permanen</button></div></div>`).join('') || '<p class="muted">Kosong</p>'}</div>`;
+    const list = () => {
+      const items = data.tools.filter(t => (t.id + t.name + t.category).toLowerCase().includes(q));
+      $('#toolList').innerHTML = items.map(t => `<div class="item"><div><b>${esc(t.name || t.id)}</b><div class="muted">${esc([t.category, t.version, (t.size / 1024).toFixed(1) + ' KB', t.active ? 'Tampil' : 'Disembunyikan'].filter(Boolean).join(' · '))}</div></div>
+        <div class="row">${[['edit','Edit'],['toggle', t.active ? 'Sembunyikan' : 'Tampilkan'],['preview','Lihat'],['copy','Duplikat'],['get','Unduh'],['del','Buang']].map(([a, l]) => `<button type="button" data-a="${a}" data-id="${esc(t.id)}" class="${a === 'del' ? 'danger' : ''}">${l}</button>`).join('')}</div></div>`).join('') || '<p class="muted">Belum ada tool</p>';
+    };
+    list();
+    $('#toolSearch').oninput = e => { q = e.target.value.toLowerCase(); list(); };
+    const reload = () => show('tools');
+    el.onclick = e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const { a, id, restore, purge } = b.dataset;
+      if (restore) return run(async () => { await api(`/api/trash/${restore}/restore`, 'POST'); await reload(); }, 'Dipulihkan');
+      if (purge) return confirm('Hapus permanen ' + purge + '?') && run(async () => { await api('/api/trash/' + purge, 'DELETE'); await reload(); }, 'Dihapus');
+      const t = data.tools.find(x => x.id === id);
+      if (!t) return;
+      if (a === 'edit') {
+        for (const k of ['id','name','category','version','order','description','changelog']) $('#t-' + k).value = t[k];
+        $('#t-active').checked = t.active;
+        $('#formTitle').textContent = 'Edit ' + t.id;
+        $('#toolForm').scrollIntoView({ behavior: 'smooth' });
+      }
+      if (a === 'toggle') run(async () => { await api('/api/tools/' + id, 'PATCH', { active: !t.active }); await reload(); }, 'Diubah');
+      if (a === 'del' && confirm('Pindahkan ' + id + ' ke Sampah?')) run(async () => { await api('/api/tools/' + id, 'DELETE'); await reload(); }, 'Dipindah ke Sampah');
+      if (a === 'preview') run(async () => preview((await api('/api/admin/tools/' + id)).html));
+      if (a === 'get') run(async () => download(id + '.html', (await api('/api/admin/tools/' + id)).html, 'text/html'));
+      if (a === 'copy') run(async () => {
+        const copy = prompt('ID untuk salinan:', (id + '-copy').slice(0, 60));
+        if (!copy) return;
+        if (!/^[a-z0-9-]{1,60}$/.test(copy) || data.tools.some(x => x.id === copy)) throw new Error('ID tidak valid atau sudah dipakai');
+        const d = await api('/api/admin/tools/' + id);
+        await api('/api/tools/' + copy, 'PUT', { ...d, active: false });
+        await reload();
+      });
+    };
+    $('#toolForm').onreset = () => { $('#formTitle').textContent = 'Upload tool'; };
+    $('#toolForm').onsubmit = e => {
+      e.preventDefault();
+      run(async () => {
+        const id = $('#t-id').value, file = $('#t-file').files[0];
+        const meta = Object.fromEntries(['name','category','version','order','description','changelog'].map(k => [k, $('#t-' + k).value.trim()]));
+        meta.active = $('#t-active').checked;
+        const exists = data.tools.some(t => t.id === id);
+        if (!file && !exists) throw new Error('Pilih file HTML');
+        if (file && file.size > 500 * 1024) throw new Error('File lebih dari 500 KB');
+        if (file && exists && !confirm('Timpa file tool ' + id + '?')) return;
+        $('#toolSubmit').disabled = true;
+        try {
+          if (file) await api('/api/tools/' + id, 'PUT', { ...meta, html: await file.text() });
+          else await api('/api/tools/' + id, 'PATCH', meta);
+          toast('Tool tersimpan');
+          await reload();
+        } finally { if ($('#toolSubmit')) $('#toolSubmit').disabled = false; }
+      });
+    };
+  },
+
+  platforms(el) {
+    const off = () => config.disabled || [];
+    el.innerHTML = `<h2>Platform</h2><div class="card"><div class="row" style="margin-bottom:10px"><button type="button" id="allOn">Nyalakan semua</button><button type="button" id="allOff">Matikan semua</button></div>
+      <div class="grid">${PLATFORMS.map(([id, name]) => `<label class="check"><input type="checkbox" class="pf" value="${id}" ${off().includes(id) ? '' : 'checked'}/> ${name}</label>`).join('')}</div></div>`;
+    const read = () => { config.disabled = $$('.pf').filter(c => !c.checked).map(c => c.value); setDirty(); };
+    el.onchange = read;
+    $('#allOn').onclick = () => { $$('.pf').forEach(c => c.checked = true); read(); };
+    $('#allOff').onclick = () => { $$('.pf').forEach(c => c.checked = false); read(); };
+  },
+
+  faq(el) {
+    const items = (config.faq || []).map(f => ({ ...f }));
+    const draw = () => {
+      el.innerHTML = `<h2>FAQ</h2><p class="muted" style="margin-bottom:12px">Kalau daftar ini kosong, website memakai FAQ bawaan. Maksimal 20.</p>
+        ${items.map((f, i) => `<div class="card"><div class="field"><label for="q${i}">Pertanyaan</label><input id="q${i}" data-i="${i}" data-f="q" maxlength="150" value="${esc(f.q)}"/></div>
+          <div class="field"><label for="a${i}">Jawaban</label><textarea id="a${i}" data-i="${i}" data-f="a" maxlength="600">${esc(f.a)}</textarea></div>
+          <div class="row"><button type="button" data-move="-1" data-i="${i}">Naik</button><button type="button" data-move="1" data-i="${i}">Turun</button><button type="button" class="danger" data-remove="${i}">Hapus</button></div></div>`).join('')}
+        <button type="button" id="addFaq" ${items.length >= 20 ? 'disabled' : ''}>Tambah pertanyaan</button>`;
+    };
+    const sync = () => { config.faq = items; setDirty(); };
+    el.oninput = e => { const { i, f } = e.target.dataset; if (f) { items[i][f] = e.target.value; sync(); } };
+    el.onclick = e => {
+      const d = e.target.closest('button')?.dataset;
+      if (!d) return;
+      if (e.target.id === 'addFaq') items.push({ q: '', a: '' });
+      else if (d.remove !== undefined) items.splice(+d.remove, 1);
+      else if (d.move) { const i = +d.i, j = i + +d.move; if (!items[j]) return; [items[i], items[j]] = [items[j], items[i]]; }
+      else return;
+      sync(); draw();
+    };
+    draw();
+  },
+
+  links(el) {
+    const items = (config.links || []).map(l => ({ ...l }));
+    const draw = () => {
+      el.innerHTML = `<h2>Website Lain</h2><p class="muted" style="margin-bottom:12px">Tampil di bagian bawah beranda. Maksimal 30. Tekan Simpan setelah selesai.</p>
+        ${items.map((l, i) => `<div class="card">
+          <div class="field"><label for="ln${i}">Nama website</label><input id="ln${i}" data-i="${i}" data-f="name" maxlength="60" value="${esc(l.name)}"/></div>
+          <div class="field"><label for="lu${i}">URL</label><input id="lu${i}" type="url" data-i="${i}" data-f="url" maxlength="500" placeholder="https://contoh.com" value="${esc(l.url)}"/></div>
+          <div class="field"><label for="ld${i}">Deskripsi</label><textarea id="ld${i}" data-i="${i}" data-f="description" maxlength="200">${esc(l.description)}</textarea></div>
+          <div class="row"><button type="button" data-move="-1" data-i="${i}">Naik</button><button type="button" data-move="1" data-i="${i}">Turun</button><button type="button" class="danger" data-remove="${i}">Hapus</button></div></div>`).join('')}
+        <button type="button" id="addLink" ${items.length >= 30 ? 'disabled' : ''}>Tambah website</button>`;
+    };
+    const sync = () => { config.links = items; setDirty(); };
+    el.oninput = e => { const { i, f } = e.target.dataset; if (f) { items[i][f] = e.target.value; sync(); } };
+    /* tambahkan https:// kalau admin hanya mengetik domain */
+    el.onchange = e => {
+      const { i, f } = e.target.dataset, v = e.target.value.trim();
+      if (f === 'url' && v && !/^[a-z]+:/i.test(v)) { e.target.value = items[i].url = 'https://' + v; sync(); }
+    };
+    el.onclick = e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.id === 'addLink') items.push({ name: '', url: '', description: '' });
+      else if (b.dataset.remove !== undefined) items.splice(+b.dataset.remove, 1);
+      else if (b.dataset.move) { const i = +b.dataset.i, j = i + +b.dataset.move; if (!items[j]) return; [items[i], items[j]] = [items[j], items[i]]; }
+      else return;
+      sync(); draw();
+    };
+    draw();
+  },
+
+  samples(el) {
+    el.innerHTML = '<h2>Contoh Media</h2>' + [['video','Video'],['foto','Foto'],['audio','Audio']].map(([k, n]) => `<div class="card"><h3>${n}</h3>
+      ${[['url','Link https langsung ke file'],['title','Judul'],['meta','Keterangan']].map(([f, l]) => `<div class="field"><label for="s-${k}-${f}">${l}</label><input id="s-${k}-${f}" data-s="${k}" data-f="${f}" value="${esc(config.samples?.[k]?.[f])}"/></div>`).join('')}</div>`).join('');
+    el.oninput = e => {
+      const { s, f } = e.target.dataset;
+      if (!s) return;
+      config.samples = { ...config.samples, [s]: { ...config.samples?.[s], [f]: e.target.value } };
+      setDirty();
+    };
+  },
+
+  async api(el) {
+    const keys = (await api('/api/apikeys')).keys || {};
+    el.innerHTML = `<h2>API & Koneksi</h2>
+      <form class="card" id="testForm"><h3>Tes koneksi Jerexd</h3><div class="field"><label for="testUrl">Link media untuk dites (memakai kuota API)</label><input id="testUrl" type="url" required/></div>
+        <button class="primary">Tes</button><p class="muted" id="testResult" role="status"></p></form>
+      <div class="card"><h3>API key per platform</h3><p class="muted">Key tersimpan tidak ditampilkan. Isi untuk mengganti.</p>
+      ${['aio','tiktok','instagram','youtube','facebook','spotify','x','pinterest'].map(p => `<div class="item"><div><label for="k-${p}">${p}</label><input id="k-${p}" type="password" autocomplete="new-password" placeholder="${keys[p] ? 'Sudah diisi' : 'Belum diisi'}"/></div><button type="button" data-key="${p}">Simpan</button></div>`).join('')}</div>`;
+    el.onclick = e => {
+      const p = e.target.dataset.key;
+      if (!p) return;
+      const v = $('#k-' + p).value.trim();
+      if (!v) return toast('Isi key dulu');
+      run(async () => { await api('/api/apikeys/' + p, 'PUT', { key: v }); $('#k-' + p).value = ''; $('#k-' + p).placeholder = 'Sudah diisi'; }, 'Key ' + p + ' tersimpan');
+    };
+    $('#testForm').onsubmit = e => {
+      e.preventDefault();
+      $('#testResult').textContent = 'Mengetes...';
+      run(async () => {
+        const r = await api('/api/admin/test', 'POST', { url: $('#testUrl').value });
+        $('#testResult').textContent = r.passed ? `Berhasil: ${r.platform}, ${r.formats} format, ${r.ms} ms` : `Gagal: ${r.message}`;
+      });
+    };
+  },
+
+  backup(el) {
+    el.innerHTML = `<h2>Backup</h2>
+      <div class="card"><h3>Unduh backup</h3><p class="muted" style="margin-bottom:10px">Berisi pengaturan, tools, dan sampah. API key tidak ikut.</p><button type="button" class="primary" id="backup">Unduh file backup</button></div>
+      <div class="card"><h3>Pulihkan</h3><p class="muted">Pengaturan ditimpa. Tool dengan ID sama ditimpa, yang lain tetap ada.</p><div class="field"><input type="file" id="restoreFile" accept=".json" aria-label="File backup"/></div><button type="button" id="restore">Pulihkan</button></div>
+      <div class="card"><h3>Statistik</h3><button type="button" class="danger" id="resetStats">Reset statistik</button></div>`;
+    $('#backup').onclick = () => run(async () => download('ndratik-backup-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify((await api('/api/admin/backup')).backup)));
+    $('#restore').onclick = () => run(async () => {
+      const f = $('#restoreFile').files[0];
+      if (!f) throw new Error('Pilih file backup');
+      if (!confirm('Pulihkan dari file ini?')) return;
+      const r = await api('/api/admin/restore', 'POST', JSON.parse(await f.text()));
+      await loadConfig();
+      toast('Dipulihkan, ' + r.count + ' tool');
+    });
+    $('#resetStats').onclick = () => confirm('Hapus semua statistik?') && run(() => api('/api/admin/stats', 'DELETE'), 'Statistik direset');
+  },
+
+  async system(el) {
+    const s = await api('/api/admin/system');
+    const yes = v => v ? 'Terpasang' : 'Belum diisi';
+    el.innerHTML = `<h2>Status Sistem</h2><div class="card">${[['Database', s.db ? `Normal (${s.dbMs} ms)` : 'Bermasalah'], ['Key Jerexd (env)', yes(s.jerexd)], ['Token Apify', yes(s.apify)], ['Service account Firebase', yes(s.serviceAccount)], ['Versi Node', s.node], ['Region server', s.region], ['Server aktif', s.uptime + ' detik']]
+      .map(([k, v]) => `<div class="item"><div>${k}</div><span class="muted">${esc(v)}</span></div>`).join('')}</div>`;
+  }
+};
+
+async function logPage(el, kind, title, row) {
+  const items = (await api('/api/admin/logs/' + kind)).items;
+  const canDelete = kind !== 'audit';
+  el.innerHTML = `<h2>${title}</h2><div class="card"><div class="row" style="margin-bottom:10px"><input type="search" id="logSearch" placeholder="Cari" aria-label="Cari" style="flex:1;width:auto"/><button type="button" id="logExport">Ekspor CSV</button>${canDelete ? '<button type="button" class="danger" id="logClear">Hapus semua</button>' : ''}</div><div id="logList"></div></div>`;
+  const draw = (q = '') => {
+    $('#logList').innerHTML = items.filter(i => row(i).join(' ').toLowerCase().includes(q)).map(i => {
+      const [a, b] = row(i);
+      return `<div class="item"><div>${esc(a)}<div class="muted">${esc(b)}</div></div><div class="row">${i.url ? `<button type="button" data-copy="${esc(i.url)}">Salin link</button>` : ''}${canDelete ? `<button type="button" data-del="${esc(i.key)}">${kind === 'reports' ? 'Selesai' : 'Hapus'}</button>` : ''}</div></div>`;
+    }).join('') || '<p class="muted">Tidak ada data</p>';
+  };
+  draw();
+  $('#logSearch').oninput = e => draw(e.target.value.toLowerCase());
+  $('#logExport').onclick = () => download(kind + '.csv', csv(items.map(row)), 'text/csv');
+  if (canDelete) $('#logClear').onclick = () => confirm('Hapus semua?') && run(async () => { await api('/api/admin/logs/' + kind, 'DELETE'); await show(page); }, 'Dihapus');
+  el.onclick = e => {
+    const { del, copy } = e.target.dataset;
+    if (copy) run(() => navigator.clipboard.writeText(copy), 'Link disalin');
+    if (del) run(async () => { await api(`/api/admin/logs/${kind}/${del}`, 'DELETE'); await show(page); });
+  };
+}
+
+/* ---------- NAVIGASI ---------- */
+async function show(id) {
+  page = id;
+  const old = $('#main'), el = old.cloneNode(false);
+  old.replaceWith(el);
+  $$('#navList button').forEach(b => b.classList.toggle('active', b.dataset.page === id));
+  closeNav();
+  el.innerHTML = '<p class="muted">Memuat...</p>';
+  try {
+    if (FORMS[id]) {
+      const [title, fields] = FORMS[id];
+      el.innerHTML = `<h2>${title}</h2><div class="card">${fields.map(fieldHtml).join('')}</div>`;
+      el.oninput = e => { if (e.target.dataset.k) { readField(e.target); setDirty(); } };
+      if (id === 'appearance' || id === 'content') {
+        el.insertAdjacentHTML('beforeend', id === 'content'
+          ? `<div class="card"><h3>Bagian yang ditampilkan</h3><div class="grid">${SECTIONS.map(([v, n]) => `<label class="check"><input type="checkbox" class="sec" value="${v}" ${(config.hidden || []).includes(v) ? '' : 'checked'}/> ${n}</label>`).join('')}</div></div>`
+          : '<button type="button" id="resetLook">Kembalikan warna bawaan</button>');
+        el.onchange = e => { if (e.target.classList.contains('sec')) { config.hidden = $$('.sec').filter(c => !c.checked).map(c => c.value); setDirty(); } };
+        if (id === 'appearance') $('#resetLook').onclick = () => { config.accent = ''; setDirty(); show(id); };
+      }
+    } else await PAGES[id](el);
+  } catch (e) {
+    el.innerHTML = `<h2>Gagal memuat</h2><p class="muted">${esc(e.message)}</p><button type="button" id="retry">Coba lagi</button>`;
+    $('#retry').onclick = () => show(id);
+  }
+  scrollTo(0, 0);
+}
+function closeNav() { $('#nav').classList.remove('open'); $('#scrim').classList.add('hidden'); }
+function drawNav(q = '') {
+  const words = id => (FORMS[id]?.[1].map(f => f[1]).join(' ') || '').toLowerCase();
+  $('#navList').innerHTML = MENU.map(([group, items]) => {
+    const found = items.filter(([id, n]) => n.toLowerCase().includes(q) || words(id).includes(q));
+    return found.length ? `<p>${group}</p>` + found.map(([id, n]) => `<button type="button" data-page="${id}" class="${id === page ? 'active' : ''}">${n}</button>`).join('') : '';
+  }).join('') || '<p>Tidak ditemukan</p>';
+}
+function preview(html) {
+  const box = document.createElement('div');
+  box.id = 'preview';
+  box.innerHTML = '<button type="button">Tutup preview</button><iframe sandbox="allow-scripts allow-forms allow-modals" title="Preview tool"></iframe>';
+  box.querySelector('iframe').srcdoc = html;
+  box.querySelector('button').onclick = () => box.remove();
+  document.body.appendChild(box);
+}
+async function loadConfig() {
+  const { ok, ...c } = await api('/api/config');
+  config = c;
+  setDirty(false);
+}
+
+function startAdmin(auth) {
+  drawNav();
+  $('#loginForm').onsubmit = async e => {
+    e.preventDefault();
+    $('#loginError').textContent = '';
+    try { await auth.login($('#email').value.trim(), $('#pass').value); }
+    catch { $('#loginError').textContent = 'Email atau password salah'; }
+  };
+  $('#logout').onclick = () => (!dirty || confirm('Buang perubahan?')) && auth.logout();
+  $('#menuBtn').onclick = () => { $('#nav').classList.add('open'); $('#scrim').classList.remove('hidden'); };
+  $('#scrim').onclick = closeNav;
+  $('#search').oninput = e => drawNav(e.target.value.toLowerCase());
+  $('#navList').onclick = e => { const p = e.target.dataset.page; if (p) show(p); };
+  document.addEventListener('click', e => { const g = e.target.dataset?.go; if (g) show(g); });
+  $('#save').onclick = save;
+  $('#discard').onclick = () => run(async () => { await loadConfig(); await show(page); });
+  addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+  auth.watch(async u => {
+    user = u;
+    $('#login').classList.toggle('hidden', !!u);
+    if (!u) { setDirty(false); $('#main').textContent = ''; return; }
+    $('#who').textContent = u.email;
+    try { await loadConfig(); await show('overview'); }
+    catch (e) {
+      $('#main').innerHTML = `<h2>Tidak bisa masuk panel</h2><p class="muted">${esc(e.message)}</p>`;
+    }
+  });
+}
+window.startAdmin = startAdmin;
+</script>
+</body>
+</html>
