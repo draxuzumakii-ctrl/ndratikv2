@@ -344,11 +344,11 @@ function normalize(data, platform, sourceUrl, audioOnly) {
 }
 
 /* ---------- JEREXD ---------- */
-async function callJerexd(endpoint, url, platform) {
+async function callJerexd(endpoint, url, platform, timeout = 20000) {
   const key = await getApiKey(platform || 'aio');
   const params = new URLSearchParams({ apikey: key, url });
   const full = `${JEREXD_BASE}/${endpoint}?${params.toString()}`;
-  const res = await httpClient.get(full, { validateStatus: () => true });
+  const res = await httpClient.get(full, { timeout, validateStatus: () => true });
   if (res.status >= 400) throw new Error('Jerexd HTTP ' + res.status);
   if (typeof res.data !== 'object') throw new Error('Jerexd: non-JSON');
   return res.data;
@@ -383,6 +383,74 @@ async function callApify(url) {
   throw new Error('Apify timeout (Vercel limit)');
 }
 
+/* ---------- CADANGAN (FALLBACK) ---------- */
+/* Urutan: jerexd -> izzxd -> XdAPI -> Nexa -> Apify.
+   Nama endpoint diambil dari katalog tiap API; format responsnya belum dites. */
+const IZZXD = {
+  tiktok: 'tiktok', instagram: 'instagram', facebook: 'facebook', youtube: 'youtube', ytmp3: 'ytmp3',
+  spotify: 'spotify', soundcloud: 'soundcloud', pinterest: 'pinterest', capcut: 'capcut',
+  applemusic: 'applemusic', aio: null
+};
+const XDAPI = {
+  tiktok: 'tiktokdl', instagram: 'igdl', facebook: 'facebookdl', youtube: 'ytmp4', ytmp3: 'ytmp3',
+  spotify: 'spotifydl', soundcloud: 'soundclouddl', pinterest: 'pinterestdl', capcut: 'capcutdl',
+  x: 'twitterdl', gdrive: 'gdrive', mediafire: 'mediafire'
+};
+const NEXA = {
+  tiktok: 'snaptik/', instagram: 'ig', facebook: 'fb', youtube: 'ytmp4',
+  spotify: 'spotify', soundcloud: 'soundcloud/', pinterest: 'pin', capcut: 'capcut',
+  applemusic: 'applemusic', mediafire: 'mediafire', x: 'aio', aio: 'aio'
+};
+
+/* provider tanpa key/base yang diperlukan otomatis dilewati */
+const BACKUPS = [
+  { name: 'izzxd', map: IZZXD, base: () => 'https://api.izzxd.com/api/downloader',
+    key: () => process.env.IZZXD_APIKEY, needKey: true },
+  { name: 'xdapi', map: XDAPI, base: () => 'https://api.xdserver.my.id/api',
+    key: () => process.env.XDAPI_APIKEY, needKey: false },
+  { name: 'nexa', map: NEXA, base: () => process.env.NEXA_BASE && process.env.NEXA_BASE.replace(/\/+$/, '') + '/api',
+    key: () => process.env.NEXA_APIKEY, needKey: true }
+];
+
+async function callBackup(p, endpoint, url, timeout) {
+  const params = { url };
+  if (p.key()) params.apikey = p.key();
+  const res = await httpClient.get(`${p.base()}/${endpoint}`, { params, timeout, validateStatus: () => true });
+  if (res.status >= 400) throw new Error('HTTP ' + res.status);
+  if (typeof res.data !== 'object') throw new Error('non-JSON');
+  return res.data;
+}
+
+/* coba berurutan sampai ada hasil yang berisi media */
+async function resolveMedia({ endpoint, url, detected, audioOnly }) {
+  const deadline = Date.now() + 25000;
+  const errors = [];
+  const kind = audioOnly ? 'ytmp3' : detected === 'tiktokstiker' ? null : detectPlatform(url);
+
+  const attempts = [['jerexd', () => callJerexd(endpoint, url, detected, 8000)]];
+  for (const p of BACKUPS) {
+    const ep = p.map[kind];
+    if (ep && p.base() && (!p.needKey || p.key())) {
+      attempts.push([p.name, left => callBackup(p, ep, url, Math.min(6000, left))]);
+    }
+  }
+  if (!audioOnly && APIFY_TOKEN) attempts.push(['apify', () => callApify(url)]);
+
+  for (const [source, run] of attempts) {
+    const left = deadline - Date.now();
+    if (left < 2000) break;
+    try {
+      const result = normalize(await run(left), detected, url, audioOnly);
+      if (result.ok) return { ...result, source };
+      throw new Error(result.error);
+    } catch (e) {
+      console.warn(source, 'gagal:', e.message);
+      errors.push(source + ': ' + e.message);
+    }
+  }
+  return { ok: false, error: audioOnly ? 'Audio gagal diambil, coba lagi nanti' : 'Semua sumber gagal, coba lagi nanti', log: errors.join(' | ') };
+}
+
 /* ---------- DETECT PLATFORM ---------- */
 function detectPlatform(url) {
   let host;
@@ -402,6 +470,8 @@ function detectPlatform(url) {
   if (/(^|\.)soundcloud\.com$/.test(host)) return 'soundcloud';
   if (/(^|\.)music\.apple\.com$/.test(host)) return 'applemusic';
   if (/(^|\.)curseforge\.com$/.test(host)) return 'curseforge';
+  if (host === 'drive.google.com') return 'gdrive';
+  if (/(^|\.)mediafire\.com$/.test(host)) return 'mediafire';
   return 'aio';
 }
 
@@ -413,7 +483,7 @@ app.get('/api/health', (req, res) => {
   res.json({
     ok: true, service: 'ndratik', version: '5.5',
     uptime: Math.round(process.uptime()), ts: Date.now(),
-    sources: { jerexd: !!JEREXD_KEY, apify: !!APIFY_TOKEN, db: !!FIREBASE_DB }
+    sources: { jerexd: !!JEREXD_KEY, izzxd: !!process.env.IZZXD_APIKEY, xdapi: true, nexa: !!(process.env.NEXA_BASE && process.env.NEXA_APIKEY), apify: !!APIFY_TOKEN, db: !!FIREBASE_DB }
   });
 });
 app.get('/health', (req, res) => res.redirect('/api/health'));
@@ -755,30 +825,10 @@ app.post('/api/download/:platform', limit('dl', async () => (await getConfig()).
     const audioOnly = !!audio && detectPlatform(url) === 'youtube';
     if (audioOnly) endpoint = ENDPOINTS.ytmp3;
 
-    let raw, source = 'jerexd';
-    try {
-      raw = await callJerexd(endpoint, url, detected);
-      if (raw && (raw.status === false || raw.ok === false)) {
-        throw new Error(raw.error || raw.message || 'Jerexd error');
-      }
-    } catch (e) {
-      console.warn('Jerexd failed:', e.message);
-      if (audioOnly) {
-        await countDownload(detected, false, 'Audio: ' + e.message);
-        return res.status(502).json({ ok: false, error: 'Audio gagal diambil, coba lagi nanti' });
-      }
-      source = 'apify';
-      try { raw = await callApify(url); }
-      catch (e2) {
-        await countDownload(detected, false, e.message + ' | ' + e2.message);
-        return res.status(502).json({ ok: false, error: 'Semua sumber gagal', detail: e2.message });
-      }
-    }
-
-    const normalized = normalize(raw, detected, url, audioOnly);
-    normalized.source = source;
-    await countDownload(detected, normalized.ok, normalized.error);
-    res.json(normalized);
+    const { log, ...result } = await resolveMedia({ endpoint, url, detected, audioOnly });
+    await countDownload(detected, result.ok, log);
+    if (!result.ok) return res.status(502).json(result);
+    res.json(result);
   } catch (e) {
     if (/URL|Host|Protocol/.test(e.message)) return res.status(400).json({ ok: false, error: e.message });
     res.status(500).json({ ok: false, error: e.message });
