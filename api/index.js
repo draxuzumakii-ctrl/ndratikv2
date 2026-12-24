@@ -20,15 +20,16 @@ const APIFY_ACTOR  = process.env.APIFY_ACTOR  || 'easyapi~all-in-one-media-downl
 const FIREBASE_DB  = process.env.FIREBASE_DB_URL || 'https://ndraapp-71d53-default-rtdb.firebaseio.com';
 
 app.use(cors({ origin: '*', maxAge: 86400 }));
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '4mb' }));
 
 const httpClient = axios.create({ timeout: 20000 });
 
 /* ---------- BATAS SPAM ---------- */
 /* per IP per menit. Disimpan di memori, jadi hanya berlaku per instance Vercel */
 const hits = new Map();
-function limit(name, max) {
-  return (req, res, next) => {
+function limit(name, maxOrFn) {
+  return async (req, res, next) => {
+    const max = typeof maxOrFn === 'function' ? await maxOrFn() : maxOrFn;
     const ip = String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '').split(',')[0];
     const key = name + ip, now = Date.now();
     let h = hits.get(key);
@@ -70,11 +71,11 @@ async function dbAuth() {
 }
 
 /* ---------- DB HELPERS ---------- */
-async function dbRequest(method, path, data) {
+async function dbRequest(method, path, data, query) {
   const res = await httpClient.request({
     method,
     url: `${FIREBASE_DB}/${path}.json`,
-    params: await dbAuth(),
+    params: { ...(await dbAuth()), ...query },
     /* stringify supaya nilai string (API key) terkirim sebagai JSON valid */
     data: data === undefined ? undefined : JSON.stringify(data),
     headers: { 'Content-Type': 'application/json' },
@@ -85,6 +86,30 @@ async function dbRequest(method, path, data) {
 const dbGet = path => dbRequest('get', path);
 const dbPut = (path, data) => dbRequest('put', path, data);
 const dbDelete = path => dbRequest('delete', path);
+const dbPost = (path, data) => dbRequest('post', path, data);
+const dbPatch = (path, data) => dbRequest('patch', path, data);
+const dbLast = (path, n) => dbRequest('get', path, undefined, { orderBy: '"$key"', limitToLast: n });
+
+/* ---------- CONFIG CACHE, STATISTIK, LOG ---------- */
+let cfgCache = null, cfgTime = 0;
+async function getConfig() {
+  if (!cfgCache || Date.now() - cfgTime > 15000) {
+    try { cfgCache = (await dbGet('config')) || {}; cfgTime = Date.now(); }
+    catch { return cfgCache || {}; }
+  }
+  return cfgCache;
+}
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Makassar' });
+const plus = { '.sv': { increment: 1 } };
+/* pencatatan tidak boleh menggagalkan permintaan pengguna */
+const quiet = p => p.catch(e => console.warn('log:', e.message));
+function countDownload(platform, ok, message) {
+  const d = today(), p = String(platform || 'aio').replace(/[^a-z0-9]/g, '') || 'aio';
+  const jobs = [dbPatch('stats', { [`daily/${d}/${ok ? 'ok' : 'fail'}`]: plus, [`platform/${p}/${ok ? 'ok' : 'fail'}`]: plus })];
+  if (!ok) jobs.push(dbPost('logs/errors', { ts: Date.now(), platform: p, message: String(message || '').slice(0, 200) }));
+  return quiet(Promise.all(jobs));
+}
+const audit = (req, action) => quiet(dbPost('logs/audit', { ts: Date.now(), who: req.adminEmail || '?', action: String(action).slice(0, 120) }));
 
 /* ---------- ADMIN AUTH ---------- */
 /* ADMIN_EMAILS = email admin, pisahkan dengan koma. Kalau kosong, semua aksi admin ditolak. */
@@ -106,6 +131,7 @@ async function requireAdmin(req, res, next) {
     if (!byUid && !byEmail) {
       return res.status(403).json({ ok: false, error: 'Akun ini bukan admin' });
     }
+    req.adminEmail = user.email || user.localId;
     next();
   } catch {
     res.status(401).json({ ok: false, error: 'Sesi tidak valid, login ulang' });
@@ -393,68 +419,105 @@ app.get('/api/health', (req, res) => {
 app.get('/health', (req, res) => res.redirect('/api/health'));
 
 /* ---------- TOOLS ---------- */
+const validId = id => /^[a-z0-9-]{1,60}$/.test(id);
+const text = (v, n) => String(v ?? '').slice(0, n);
+const toolId = req => String(req.params.id || '').toLowerCase();
+function toolMeta(input, old = {}) {
+  const pick = (k, n) => text(input[k] !== undefined ? input[k] : old[k], n);
+  return {
+    name: pick('name', 60), description: pick('description', 200), category: pick('category', 30),
+    version: pick('version', 20), changelog: pick('changelog', 500),
+    active: input.active !== undefined ? !!input.active : old.active !== false,
+    order: Number(input.order !== undefined ? input.order : old.order) || 0
+  };
+}
+function listTools(data, all) {
+  return Object.entries(data || {}).map(([id, t = {}]) => ({
+    ...toolMeta({}, t), id: t.id || id, ts: t.ts || 0, size: t.size || 0
+  })).filter(t => all || t.active).sort((a, b) => a.order - b.order || b.ts - a.ts);
+}
+function toolRoute(handler, failMessage) {
+  return async (req, res) => {
+    try {
+      const id = toolId(req);
+      if (!validId(id)) return res.status(400).json({ ok: false, error: 'ID invalid' });
+      await handler(req, res, id);
+    } catch (e) {
+      console.error(failMessage, e.message);
+      res.status(502).json({ ok: false, error: failMessage });
+    }
+  };
+}
+const notFound = res => res.status(404).json({ ok: false, error: 'Tool tidak ditemukan' });
+
 app.get('/api/tools', async (req, res) => {
-  try {
-    const data = await dbGet('tools');
-    if (!data) return res.json({ ok: true, tools: [] });
-    const tools = Object.entries(data).map(([id, t]) => ({
-      id: (t && t.id) || id,
-      ts: (t && t.ts) || 0,
-      size: (t && t.size) || 0,
-      description: (t && t.description) || ''
-    })).sort((a, b) => b.ts - a.ts);
-    res.json({ ok: true, tools });
-  } catch (e) {
-    res.status(502).json({ ok: false, error: 'Gagal ambil tools' });
-  }
+  try { res.json({ ok: true, tools: listTools(await dbGet('tools')) }); }
+  catch { res.status(502).json({ ok: false, error: 'Gagal ambil tools' }); }
 });
 app.get('/tools', (req, res) => res.redirect('/api/tools'));
 
-app.get('/api/tools/:id', async (req, res) => {
-  try {
-    const id = String(req.params.id || '').toLowerCase();
-    if (!/^[a-z0-9-]+$/.test(id)) return res.status(400).json({ ok: false, error: 'ID invalid' });
-    const tool = await dbGet('tools/' + id);
-    if (!tool) return res.status(404).json({ ok: false, error: 'Tool tidak ditemukan' });
-    res.json({ ok: true, ...tool });
-  } catch (e) {
-    res.status(502).json({ ok: false, error: 'Gagal ambil tool' });
-  }
-});
+app.get('/api/tools/:id', toolRoute(async (req, res, id) => {
+  const tool = await dbGet('tools/' + id);
+  if (!tool || tool.active === false) return notFound(res);
+  res.json({ ok: true, ...tool });
+}, 'Gagal ambil tool'));
 app.get('/tools/:id', (req, res) => res.redirect(`/api/tools/${req.params.id}`));
 
-app.put('/api/tools/:id', requireAdmin, async (req, res) => {
-  try {
-    const id = String(req.params.id || '').toLowerCase();
-    if (!/^[a-z0-9-]+$/.test(id)) return res.status(400).json({ ok: false, error: 'ID invalid' });
-    const body = req.body || {};
-    if (!body.html || !/<html|<body/i.test(body.html)) {
-      return res.status(400).json({ ok: false, error: 'HTML tidak valid' });
-    }
-    await dbPut('tools/' + id, {
-      id,
-      html: String(body.html),
-      ts: body.ts || Date.now(),
-      size: body.size || 0,
-      description: String(body.description || '').slice(0, 200)
-    });
-    res.json({ ok: true });
-  } catch (e) {
-    console.error('PUT /api/tools error:', e.message);
-    res.status(502).json({ ok: false, error: 'Gagal simpan tool' });
-  }
+app.get('/api/admin/tools', requireAdmin, async (req, res) => {
+  try { res.json({ ok: true, tools: listTools(await dbGet('tools'), true), trash: listTools(await dbGet('trash'), true) }); }
+  catch { res.status(502).json({ ok: false, error: 'Gagal ambil tools' }); }
 });
+app.get('/api/admin/tools/:id', requireAdmin, toolRoute(async (req, res, id) => {
+  const tool = await dbGet('tools/' + id);
+  if (!tool) return notFound(res);
+  res.json({ ok: true, ...tool });
+}, 'Gagal ambil tool'));
 
-app.delete('/api/tools/:id', requireAdmin, async (req, res) => {
-  try {
-    const id = String(req.params.id || '').toLowerCase();
-    if (!/^[a-z0-9-]+$/.test(id)) return res.status(400).json({ ok: false, error: 'ID invalid' });
-    await dbDelete('tools/' + id);
-    res.json({ ok: true });
-  } catch (e) {
-    res.status(502).json({ ok: false, error: 'Gagal hapus tool' });
+app.put('/api/tools/:id', requireAdmin, toolRoute(async (req, res, id) => {
+  const body = req.body || {};
+  const html = String(body.html || '');
+  if (!/<html|<body/i.test(html) || Buffer.byteLength(html) > 500 * 1024) {
+    return res.status(400).json({ ok: false, error: 'HTML tidak valid atau lebih dari 500 KB' });
   }
-});
+  const old = (await dbGet('tools/' + id)) || {};
+  await dbPut('tools/' + id, { ...toolMeta(body, old), id, html, ts: Date.now(), size: Buffer.byteLength(html) });
+  await audit(req, 'Simpan tool ' + id);
+  res.json({ ok: true });
+}, 'Gagal simpan tool'));
+
+app.patch('/api/tools/:id', requireAdmin, toolRoute(async (req, res, id) => {
+  const old = await dbGet('tools/' + id);
+  if (!old) return notFound(res);
+  await dbPatch('tools/' + id, toolMeta(req.body || {}, old));
+  await audit(req, 'Ubah tool ' + id);
+  res.json({ ok: true });
+}, 'Gagal ubah tool'));
+
+/* hapus = pindah ke Sampah */
+app.delete('/api/tools/:id', requireAdmin, toolRoute(async (req, res, id) => {
+  const tool = await dbGet('tools/' + id);
+  if (!tool) return notFound(res);
+  await dbPut('trash/' + id, tool);
+  await dbDelete('tools/' + id);
+  await audit(req, 'Buang tool ' + id);
+  res.json({ ok: true });
+}, 'Gagal hapus tool'));
+
+app.post('/api/trash/:id/restore', requireAdmin, toolRoute(async (req, res, id) => {
+  const tool = await dbGet('trash/' + id);
+  if (!tool) return notFound(res);
+  if (await dbGet('tools/' + id)) return res.status(409).json({ ok: false, error: 'Sudah ada tool dengan ID ini' });
+  await dbPut('tools/' + id, tool);
+  await dbDelete('trash/' + id);
+  await audit(req, 'Pulihkan tool ' + id);
+  res.json({ ok: true });
+}, 'Gagal pulihkan tool'));
+
+app.delete('/api/trash/:id', requireAdmin, toolRoute(async (req, res, id) => {
+  await dbDelete('trash/' + id);
+  await audit(req, 'Hapus permanen ' + id);
+  res.json({ ok: true });
+}, 'Gagal hapus permanen'));
 
 /* ---------- CONFIG ---------- */
 app.get('/api/config', async (req, res) => {
@@ -468,28 +531,145 @@ function cleanSamples(input) {
   for (const k of ['video', 'foto', 'audio']) {
     const x = (input && input[k]) || {};
     const url = String(x.url || '').trim().slice(0, 2048);
-    if (/^https:\/\//i.test(url)) out[k] = { url, title: String(x.title || '').slice(0, 100), meta: String(x.meta || '').slice(0, 60) };
+    if (/^https:\/\//i.test(url)) out[k] = { url, title: text(x.title, 100), meta: text(x.meta, 60) };
   }
   return out;
+}
+const https_ = v => (/^https:\/\//i.test(String(v || '').trim()) ? text(v, 500).trim() : '');
+const num = (v, min, max, def) => (v === '' || v == null || isNaN(v) ? def : Math.min(max, Math.max(min, Math.round(Number(v)))));
+const list = (v, re, n) => (Array.isArray(v) ? v : []).filter(x => re.test(x)).slice(0, n);
+function cleanConfig(b = {}) {
+  return {
+    bannerText: text(b.bannerText, 200), bannerLink: https_(b.bannerLink),
+    bannerStart: num(b.bannerStart, 0, 4e12, 0), bannerEnd: num(b.bannerEnd, 0, 4e12, 0),
+    maintenance: !!b.maintenance, maintenanceMessage: text(b.maintenanceMessage, 150),
+    appVersion: text(b.appVersion, 20), siteName: text(b.siteName, 24), logoUrl: https_(b.logoUrl),
+    heroTitle: text(b.heroTitle, 60), heroAccent: text(b.heroAccent, 30), heroSub: text(b.heroSub, 200),
+    footerText: text(b.footerText, 200), tiktokUrl: https_(b.tiktokUrl), whatsappUrl: https_(b.whatsappUrl),
+    accent: /^#[0-9a-f]{6}$/i.test(b.accent) ? b.accent : '',
+    defaultTheme: b.defaultTheme === 'light' ? 'light' : 'dark',
+    radius: num(b.radius, 0, 28, 16), glass: b.glass !== false, reports: b.reports !== false,
+    rateDownload: num(b.rateDownload, 1, 120, 20), rateProxy: num(b.rateProxy, 1, 200, 40),
+    disabled: list(b.disabled, /^[a-z]{1,20}$/, 40),
+    hidden: list(b.hidden, /^(fitur|cara-pakai|platform|playground|toollab|faq)$/, 6),
+    faq: (Array.isArray(b.faq) ? b.faq : []).filter(f => f && f.q && f.a).slice(0, 20).map(f => ({ q: text(f.q, 150), a: text(f.a, 600) })),
+    links: (Array.isArray(b.links) ? b.links : []).map(l => ({ name: text(l && l.name, 60).trim(), url: https_(l && l.url), description: text(l && l.description, 200) }))
+      .filter(l => l.name && l.url).slice(0, 30),
+    samples: cleanSamples(b.samples),
+    updatedAt: Date.now()
+  };
 }
 
 app.put('/api/config', requireAdmin, async (req, res) => {
   try {
-    const body = req.body || {};
-    await dbPut('config', {
-      bannerText: String(body.bannerText || '').slice(0, 200),
-      maintenance: !!body.maintenance,
-      appVersion: String(body.appVersion || '').slice(0, 20),
-      samples: cleanSamples(body.samples),
-      disabled: (Array.isArray(body.disabled) ? body.disabled : []).filter(x => /^[a-z]{1,20}$/.test(x)).slice(0, 40),
-      updatedAt: Date.now()
-    });
+    cfgCache = cleanConfig(req.body);
+    cfgTime = Date.now();
+    await dbPut('config', cfgCache);
+    await audit(req, 'Simpan pengaturan');
     res.json({ ok: true });
   } catch (e) {
+    cfgCache = null;
     console.error('PUT /api/config error:', e.message);
     res.status(502).json({ ok: false, error: 'Gagal simpan config' });
   }
 });
+
+/* ---------- KUNJUNGAN & LAPORAN (publik) ---------- */
+app.post('/api/visit', limit('visit', 6), async (req, res) => {
+  await quiet(dbPatch('stats', { [`daily/${today()}/visit`]: plus }));
+  res.json({ ok: true });
+});
+
+app.post('/api/report', limit('report', 3), async (req, res) => {
+  try {
+    if ((await getConfig()).reports === false) return res.status(403).json({ ok: false, error: 'Laporan dimatikan' });
+    const url = validateUrl((req.body || {}).url).href;
+    await dbPost('reports', { ts: Date.now(), url, note: text((req.body || {}).note, 200) });
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(400).json({ ok: false, error: 'Laporan gagal dikirim' });
+  }
+});
+
+/* ---------- ADMIN: DATA ---------- */
+const adminRoute = handler => async (req, res) => {
+  try { await handler(req, res); }
+  catch (e) { console.error(req.url, e.message); res.status(502).json({ ok: false, error: 'Gagal: database tidak merespons' }); }
+};
+const newest = data => Object.entries(data || {}).map(([key, v]) => ({ key, ...v })).sort((a, b) => b.ts - a.ts);
+
+app.get('/api/admin/stats', requireAdmin, adminRoute(async (req, res) => {
+  const s = (await dbGet('stats')) || {};
+  res.json({ ok: true, today: today(), daily: s.daily || {}, platform: s.platform || {} });
+}));
+app.delete('/api/admin/stats', requireAdmin, adminRoute(async (req, res) => {
+  await dbDelete('stats');
+  await audit(req, 'Reset statistik');
+  res.json({ ok: true });
+}));
+
+const LOGS = { errors: 'logs/errors', audit: 'logs/audit', reports: 'reports' };
+app.get('/api/admin/logs/:kind', requireAdmin, adminRoute(async (req, res) => {
+  const path = LOGS[req.params.kind];
+  if (!path) return res.status(404).json({ ok: false, error: 'Not found' });
+  res.json({ ok: true, items: newest(await dbLast(path, 100)) });
+}));
+/* audit sengaja tidak bisa dihapus dari panel */
+app.delete('/api/admin/logs/:kind/:key?', requireAdmin, adminRoute(async (req, res) => {
+  const { kind, key } = req.params;
+  if (!['errors', 'reports'].includes(kind) || (key && !/^[\w-]+$/.test(key))) return res.status(400).json({ ok: false, error: 'Tidak bisa dihapus' });
+  await dbDelete(LOGS[kind] + (key ? '/' + key : ''));
+  await audit(req, 'Hapus ' + kind);
+  res.json({ ok: true });
+}));
+
+app.get('/api/admin/system', requireAdmin, async (req, res) => {
+  const t = Date.now();
+  let db = false;
+  try { await dbGet('config/updatedAt'); db = true; } catch {}
+  res.json({
+    ok: true, db, dbMs: Date.now() - t,
+    jerexd: !!JEREXD_KEY, apify: !!APIFY_TOKEN, serviceAccount: !!process.env.FIREBASE_SERVICE_ACCOUNT,
+    node: process.version, region: process.env.VERCEL_REGION || '-', uptime: Math.round(process.uptime())
+  });
+});
+
+app.post('/api/admin/test', requireAdmin, async (req, res) => {
+  const t = Date.now();
+  try {
+    const url = validateUrl((req.body || {}).url).href;
+    const platform = detectPlatform(url);
+    const out = normalize(await callJerexd(ENDPOINTS[platform] || ENDPOINTS.aio, url, platform), platform, url);
+    res.json({ ok: true, passed: !!out.ok, platform, ms: Date.now() - t, formats: (out.formats || []).length, message: out.error || '' });
+  } catch (e) {
+    res.json({ ok: true, passed: false, ms: Date.now() - t, message: e.message });
+  }
+});
+
+/* ---------- ADMIN: BACKUP (API key sengaja tidak ikut) ---------- */
+app.get('/api/admin/backup', requireAdmin, adminRoute(async (req, res) => {
+  const [config, tools, trash] = await Promise.all(['config', 'tools', 'trash'].map(dbGet));
+  await audit(req, 'Unduh backup');
+  res.json({ ok: true, backup: { version: 1, ts: Date.now(), config: config || {}, tools: tools || {}, trash: trash || {} } });
+}));
+app.post('/api/admin/restore', requireAdmin, adminRoute(async (req, res) => {
+  let b = req.body || {};
+  if (b.version !== 1) return res.status(400).json({ ok: false, error: 'File backup tidak dikenali' });
+  /* format backup lama: tools berupa daftar, config hanya sebagian */
+  if (b.app === 'ndratik' && Array.isArray(b.tools)) {
+    const current = (await dbGet('config')) || {};
+    b = { tools: Object.fromEntries(b.tools.map(t => [t.id, t])), config: b.config && { ...current, ...b.config } };
+  }
+  let count = 0;
+  for (const [id, t] of Object.entries(b.tools || {})) {
+    if (!validId(id) || !t || !/<html|<body/i.test(t.html)) continue;
+    await dbPut('tools/' + id, { ...toolMeta(t), id, html: String(t.html), ts: Number(t.ts) || Date.now(), size: Buffer.byteLength(String(t.html)) });
+    count++;
+  }
+  if (b.config) { cfgCache = cleanConfig(b.config); cfgTime = Date.now(); await dbPut('config', cfgCache); }
+  await audit(req, 'Restore backup, ' + count + ' tool');
+  res.json({ ok: true, count });
+}));
 
 /* ---------- API KEYS ---------- */
 app.get('/api/apikeys', requireAdmin, async (req, res) => {
@@ -505,6 +685,7 @@ app.put('/api/apikeys/:platform', requireAdmin, async (req, res) => {
     if (!key) return res.status(400).json({ ok: false, error: 'Key kosong' });
     await dbPut('apiKeys/' + p, key);
     cachedKeys = null; cacheTime = 0;
+    await audit(req, 'Ganti API key ' + p);
     res.json({ ok: true });
   } catch { res.status(502).json({ ok: false, error: 'Gagal simpan key' }); }
 });
@@ -515,7 +696,7 @@ app.get('/api/platforms', (req, res) => {
 });
 
 /* ---------- DOWNLOAD (resolve URL) ---------- */
-app.post('/api/download/:platform', limit('dl', 20), async (req, res) => {
+app.post('/api/download/:platform', limit('dl', async () => (await getConfig()).rateDownload || 20), async (req, res) => {
   try {
     const platform = (req.params.platform || 'aio').toLowerCase();
     const { url, audio } = req.body || {};
@@ -534,10 +715,9 @@ app.post('/api/download/:platform', limit('dl', 20), async (req, res) => {
       endpoint = ENDPOINTS.aio;
     }
 
-    let cfg = null;
-    try { cfg = await dbGet('config'); } catch {}
-    if (cfg && cfg.maintenance) return res.status(503).json({ ok: false, error: 'Sedang maintenance' });
-    const off = (cfg && cfg.disabled) || [];
+    const cfg = await getConfig();
+    if (cfg.maintenance) return res.status(503).json({ ok: false, error: cfg.maintenanceMessage || 'Sedang maintenance' });
+    const off = cfg.disabled || [];
     if (off.includes(detected) || off.includes(detectPlatform(url))) {
       return res.status(503).json({ ok: false, error: 'Platform ini sedang dinonaktifkan' });
     }
@@ -554,16 +734,21 @@ app.post('/api/download/:platform', limit('dl', 20), async (req, res) => {
       }
     } catch (e) {
       console.warn('Jerexd failed:', e.message);
-      if (audioOnly) return res.status(502).json({ ok: false, error: 'Audio gagal diambil, coba lagi nanti' });
+      if (audioOnly) {
+        await countDownload(detected, false, 'Audio: ' + e.message);
+        return res.status(502).json({ ok: false, error: 'Audio gagal diambil, coba lagi nanti' });
+      }
       source = 'apify';
       try { raw = await callApify(url); }
       catch (e2) {
+        await countDownload(detected, false, e.message + ' | ' + e2.message);
         return res.status(502).json({ ok: false, error: 'Semua sumber gagal', detail: e2.message });
       }
     }
 
     const normalized = normalize(raw, detected, url, audioOnly);
     normalized.source = source;
+    await countDownload(detected, normalized.ok, normalized.error);
     res.json(normalized);
   } catch (e) {
     if (/URL|Host|Protocol/.test(e.message)) return res.status(400).json({ ok: false, error: e.message });
@@ -572,7 +757,7 @@ app.post('/api/download/:platform', limit('dl', 20), async (req, res) => {
 });
 
 /* ---------- PROXY DOWNLOAD ---------- */
-app.get('/api/proxy', limit('px', 40), async (req, res) => {
+app.get('/api/proxy', limit('px', async () => (await getConfig()).rateProxy || 40), async (req, res) => {
   try {
     /* tolak hotlink dari situs lain (tidak menghalangi script/bot) */
     if (req.headers['sec-fetch-site'] === 'cross-site') return res.status(403).json({ ok: false, error: 'Akses ditolak' });
