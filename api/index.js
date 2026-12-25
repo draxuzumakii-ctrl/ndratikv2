@@ -616,6 +616,7 @@ const cleanImage = v => (/^\/api\/img\/[a-f0-9]{16}$/.test(v) ? v : https_(v));
 function cleanConfig(b = {}) {
   return {
     bannerText: text(b.bannerText, 200), bannerLink: https_(b.bannerLink),
+    bannerImage: cleanImage(b.bannerImage), musicUrl: https_(b.musicUrl),
     bannerStart: num(b.bannerStart, 0, 4e12, 0), bannerEnd: num(b.bannerEnd, 0, 4e12, 0),
     maintenance: !!b.maintenance, maintenanceMessage: text(b.maintenanceMessage, 150),
     appVersion: text(b.appVersion, 20), siteName: text(b.siteName, 24), logoUrl: https_(b.logoUrl),
