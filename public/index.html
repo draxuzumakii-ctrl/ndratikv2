@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content, viewport-fit=cover" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://apis.google.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src * data: blob:; media-src * data: blob:; connect-src 'self' https:; frame-src 'self' blob: data:;" />
 <title>NDRATIK — All-in-One Media Downloader</title>
-<meta name="description" content="Your media workspace. Simpan video, foto, dan audio dari 10+ platform. Gratis tanpa akun. Dibuat oleh Mahendra (@ryedz.id)." />
+<meta name="description" content="Your media workspace. Simpan video, foto, dan audio dari 30+ platform. Gratis tanpa akun. Dibuat oleh Mahendra (@ryedz.id)." />
 <meta name="theme-color" content="#08090B" id="themeColorMeta" />
 <meta name="referrer" content="no-referrer" />
 <!-- CANONICAL -->
@@ -16,7 +16,7 @@
 <meta property="og:site_name" content="NDRATIK" />
 <meta property="og:url" content="https://ndratik.web.id" />
 <meta property="og:title" content="NDRATIK — All-in-One Media Downloader" />
-<meta property="og:description" content="Satu workspace untuk download video, foto, dan audio dari 10+ platform. Praktis, cepat, dan gratis tanpa akun." />
+<meta property="og:description" content="Satu workspace untuk download video, foto, dan audio dari 30+ platform. Praktis, cepat, dan gratis tanpa akun." />
 <meta property="og:image" content="https://ndratik.web.id/og-ndratik-v2.jpg" />
 <meta property="og:image:secure_url" content="https://ndratik.web.id/og-ndratik-v2.jpg" />
 <meta property="og:image:type" content="image/jpeg" />
@@ -26,7 +26,7 @@
 <!-- TWITTER / X CARD -->
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="NDRATIK — All-in-One Media Downloader" />
-<meta name="twitter:description" content="Satu workspace untuk download video, foto, dan audio dari 10+ platform." />
+<meta name="twitter:description" content="Satu workspace untuk download video, foto, dan audio dari 30+ platform." />
 <meta name="twitter:image" content="https://ndratik.web.id/og-ndratik-v2.jpg" />
 
 <!-- ICONS -->
@@ -642,6 +642,7 @@ html[data-mode="light"] .console {
 }
 .platform-tabs::-webkit-scrollbar { display: none; }
 .platform-tabs::after {
+  display: none;
   content: '';
   position: absolute;
   right: 0;
@@ -2685,9 +2686,55 @@ html[data-mode="light"] :is(.console, .result-panel, .step, .platform-card, .pla
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>
       </button>
       <div class="nav-divider hide-mobile"></div>
-      <button class="icon-btn" id="themeBtn" aria-label="Ganti tema" title="Ganti tema">
-        <svg id="themeIcon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
-      </button>
+      <!-- Lucian UX/UI Prompt #447 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#447 -->
+<style>
+.u447{position:relative;width:340px;height:300px;display:grid;place-items:center}
+.u447-b{position:relative;width:176px;height:74px;padding:0;border:0;border-radius:37px;overflow:hidden;isolation:isolate;background:#4FA8F7;box-shadow:inset 0 3px 7px rgba(0,0,0,.28),inset 0 -1px 2px rgba(255,255,255,.25),0 0 0 1px rgba(0,0,0,.06),0 10px 24px -14px rgba(20,40,90,.55);transition:transform .45s var(--ux-spring)}
+.u447-b:active{transform:scale(.97)}
+.u447 .u447-b:focus-visible{outline:2px solid var(--ux-accent);outline-offset:4px}
+.u447-b>*{position:absolute;pointer-events:none}
+.u447-sky{inset:0;background:linear-gradient(180deg,#3E97EC,#86C8FF);transition:opacity .6s}
+.u447-ngt{inset:0;opacity:0;background:linear-gradient(180deg,#151840,#2C3170);transition:opacity .6s}
+.u447-halo{left:6px;top:6px;width:62px;height:62px;transition:transform .75s var(--ux-spring)}
+.u447-halo i{position:absolute;left:50%;top:50%;border-radius:50%;background:rgba(255,255,255,.12);transform:translate(-50%,-50%)}
+.u447-halo i:nth-child(1){width:96px;height:96px}
+.u447-halo i:nth-child(2){width:132px;height:132px;background:rgba(255,255,255,.09)}
+.u447-halo i:nth-child(3){width:170px;height:170px;background:rgba(255,255,255,.06)}
+.u447-cl{right:-14px;bottom:-16px;width:136px;height:68px;transition:transform .6s var(--ux-ease) .05s}
+.u447-cl g{animation:u447-drift 7s ease-in-out infinite alternate}
+.u447-cl g+g{animation-duration:5.5s}
+@keyframes u447-drift{to{transform:translateX(-5px)}}
+.u447-sr{left:16px;top:8px;width:90px;height:58px;opacity:0;transform:translateY(-36px);transition:transform .6s var(--ux-ease),opacity .4s}
+.u447-sr path,.u447-sr circle{fill:#FFFFFF;transform-box:fill-box;transform-origin:center;animation:u447-tw 2.4s ease-in-out infinite}
+.u447-sr :nth-child(2n){animation-delay:-.8s}
+.u447-sr :nth-child(3n){animation-delay:-1.6s}
+@keyframes u447-tw{50%{opacity:.45;transform:scale(.7)}}
+.u447-th{left:6px;top:6px;width:62px;height:62px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE27A,#FFC21F 60%,#F2A900);box-shadow:0 4px 8px rgba(0,0,0,.28),inset -3px -4px 6px rgba(190,110,0,.35),inset 3px 3px 5px rgba(255,255,255,.45);transition:transform .75s var(--ux-spring)}
+.u447-th::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#F4F3FA,#D6D3E6 65%,#B9B5CF);box-shadow:inset -3px -4px 6px rgba(70,64,110,.35),inset 3px 3px 5px rgba(255,255,255,.6);opacity:0;transition:opacity .45s .1s}
+.u447-th svg{position:absolute;inset:0;width:62px;height:62px}
+.u447-th circle{fill:#A9A4C4;opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(0);transition:opacity .3s,transform .5s var(--ux-spring)}
+.u447-th circle:nth-child(2){transition-delay:.06s}
+.u447-th circle:nth-child(3){transition-delay:.12s}
+.u447-b[aria-checked="true"] .u447-ngt{opacity:1}
+.u447-b[aria-checked="true"] .u447-halo{transform:translateX(102px)}
+.u447-b[aria-checked="true"] .u447-th{transform:translateX(102px) rotate(200deg)}
+.u447-b[aria-checked="true"] .u447-th::before{opacity:1}
+.u447-b[aria-checked="true"] .u447-th circle{opacity:1;transform:none;transition-delay:.25s}
+.u447-b[aria-checked="true"] .u447-cl{transform:translateY(56px);transition-delay:0s}
+.u447-b[aria-checked="true"] .u447-sr{opacity:1;transform:none;transition-delay:.15s}
+</style>
+<div class="ux u447">
+  <button type="button" class="u447-b" id="themeBtn" role="switch" aria-checked="true" aria-label="Ganti tema">
+    <span class="u447-sky"></span>
+    <span class="u447-ngt"></span>
+    <svg class="u447-sr" viewBox="0 0 90 58" aria-hidden="true"><path d="M14 9Q14 14 19 14Q14 14 14 19Q14 14 9 14Q14 14 14 9Z"/><path d="M42 6Q42 10 46 10Q42 10 42 14Q42 10 38 10Q42 10 42 6Z"/><path d="M28 31Q28 35 32 35Q28 35 28 39Q28 35 24 35Q28 35 28 31Z"/><path d="M60 23Q60 26 63 26Q60 26 60 29Q60 26 57 26Q60 26 60 23Z"/><circle cx="7" cy="31" r="1.3"/><circle cx="50" cy="42" r="1.1"/><circle cx="68" cy="10" r="1.3"/><circle cx="36" cy="51" r="1"/><circle cx="76" cy="38" r="1"/></svg>
+    <span class="u447-halo"><i></i><i></i><i></i></span>
+    <svg class="u447-cl" viewBox="0 0 136 68" aria-hidden="true"><g fill="#CFE7FF"><circle cx="34" cy="46" r="18"/><circle cx="58" cy="36" r="20"/><circle cx="86" cy="40" r="18"/><circle cx="110" cy="28" r="21"/><circle cx="132" cy="40" r="18"/></g><g fill="#FFFFFF"><circle cx="22" cy="60" r="16"/><circle cx="46" cy="52" r="18"/><circle cx="74" cy="56" r="18"/><circle cx="98" cy="46" r="19"/><circle cx="124" cy="54" r="19"/></g></svg>
+    <span class="u447-th"><svg viewBox="0 0 62 62" aria-hidden="true"><circle cx="22" cy="24" r="6.5"/><circle cx="40" cy="38" r="8"/><circle cx="39" cy="18" r="3.6"/></svg></span>
+  </button>
+</div>
+
+
       <button class="icon-btn menu-btn" id="menuBtn" aria-label="Buka menu" aria-expanded="false" aria-controls="mobileMenu">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
       </button>
@@ -2723,7 +2770,7 @@ html[data-mode="light"] :is(.console, .result-panel, .step, .platform-card, .pla
       Your media <span class="grad">workspace.</span>
     </h1>
     <p class="sub d2" data-appear>
-      Simpan video, foto, dan audio dari <strong>10+ platform</strong>.
+      Simpan video, foto, dan audio dari <strong>30+ platform</strong>.
       Gratis, tanpa akun, tanpa batas.
     </p>
   </div>
@@ -2815,7 +2862,86 @@ html[data-mode="light"] :is(.console, .result-panel, .step, .platform-card, .pla
       <h2>Satu tempat, <em>semua media.</em></h2>
       <p>Semua yang kamu butuhkan untuk menyimpan media dari internet, dalam satu workspace.</p>
     </div>
-    <div class="feature-grid">
+    <!-- Lucian UX/UI Prompt #426 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#426 -->
+<style>
+.u426{position:relative;width:340px;height:300px;display:grid;place-items:center;color:var(--ux-ink)}
+.u426-cd{display:grid;grid-template-columns:repeat(3,1fr);width:324px;margin:0;padding:22px 6px;border-radius:22px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 1px 2px var(--ux-shadow),0 20px 40px -26px var(--ux-shadow-strong);list-style:none}
+.u426-c{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0;cursor:default}
+.u426-c+.u426-c::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:1px;background:var(--ux-line-2)}
+.u426-n{display:flex;align-items:center;height:30px;font-size:24px;line-height:30px;font-weight:850;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.u426-n i{font-style:normal}
+.u426-n i.st{margin-left:2px;font-size:18px;color:#F5B83D}
+
+.u426-col{display:block;height:30px;overflow:hidden}
+.u426-col span{display:flex;flex-direction:column;transform:translateY(calc(var(--d,0) * -30px));transition:transform 1.3s cubic-bezier(.25,1.12,.4,1);transition-delay:calc(var(--k,0) * 70ms)}
+.u426-col span b{display:block;height:30px;padding:0 .5px;font-weight:inherit;text-align:center}
+.u426-c small{font-size:11.5px;color:var(--ux-ink-3)}
+@media (prefers-reduced-motion:reduce){.u426-col span{transition:none!important}}
+</style>
+<div class="ux u426">
+  <ul class="u426-cd">
+    <li class="u426-c" data-v="30+"><span class="u426-n"></span><small>platform</small></li>
+    <li class="u426-c" data-v="100%"><span class="u426-n"></span><small>gratis</small></li>
+    <li class="u426-c" data-v="0"><span class="u426-n"></span><small>perlu akun</small></li>
+  </ul>
+</div>
+
+<script>
+(function () {
+  var root = document.currentScript.previousElementSibling;
+  var cells = Array.prototype.slice.call(root.querySelectorAll('.u426-c'));
+  var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var DIG = '01234567890123456789'.split('').map(function (d) { return '<b>' + d + '</b>'; }).join('');
+  var stats = cells.map(function (li) {
+    var v = li.getAttribute('data-v'), n = li.querySelector('.u426-n'), cols = [], k = 0;
+    li.setAttribute('aria-label', v + ' ' + li.querySelector('small').textContent);
+    n.setAttribute('aria-hidden', 'true');
+    v.split('').forEach(function (ch) {
+      if (/\d/.test(ch)) {
+        var c = document.createElement('span');
+        c.className = 'u426-col';
+        c.innerHTML = '<span>' + DIG + '</span>';
+        c.firstChild.style.setProperty('--k', k++);
+        c.firstChild.setAttribute('data-d', ch);
+        n.appendChild(c); cols.push(c.firstChild);
+      } else {
+        var i = document.createElement('i');
+        i.textContent = ch;
+        if (ch === '★') i.className = 'st';
+        n.appendChild(i);
+      }
+    });
+    return cols;
+  });
+  function roll(cols, from) {
+    cols.forEach(function (c) {
+      var d = +c.getAttribute('data-d');
+      c.style.transition = 'none';
+      c.style.setProperty('--d', from === null ? d : from);
+    });
+    void root.offsetWidth;
+    cols.forEach(function (c) { c.style.transition = ''; c.style.setProperty('--d', +c.getAttribute('data-d') + 10); });
+  }
+  var shown = false;
+  function reveal() {
+    if (shown) return; shown = true;
+    if (rm) { stats.forEach(function (cols) { cols.forEach(function (c) { c.style.setProperty('--d', +c.getAttribute('data-d') + 10); }); }); return; }
+    stats.forEach(function (cols) { roll(cols, 0); });
+  }
+  cells.forEach(function (li, i) {
+    var busy = 0;
+    li.addEventListener('pointerenter', function () {
+      if (!shown || rm || Date.now() - busy < 900) return;
+      busy = Date.now(); roll(stats[i], null);
+    });
+  });
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { reveal(); io.disconnect(); } }, { threshold: 0.5 });
+    io.observe(root);
+  } else reveal();
+})();
+</script>
+<div class="feature-grid">
       <div class="feature-card" data-appear>
         <div class="feature-icon">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
@@ -3046,7 +3172,7 @@ html[data-mode="light"] :is(.console, .result-panel, .step, .platform-card, .pla
           <span class="brand-logo"><img src="logo.svg" alt="" /></span>
           <span class="brand-name">NDRATIK</span>
         </a>
-        <p>Your media workspace. Simpan video, foto, dan audio dari 10+ platform — gratis, tanpa akun.</p>
+        <p>Your media workspace. Simpan video, foto, dan audio dari 30+ platform — gratis, tanpa akun.</p>
         <div class="footer-social">
           <a href="https://www.tiktok.com/@ryedz.id" target="_blank" rel="noreferrer" aria-label="TikTok @ryedz.id">
             <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.05 2h3.24c.34 3.08 2.04 4.89 5.01 5.09v3.53c-1.87-.03-3.46-.62-4.99-1.58v6.83a6.44 6.44 0 1 1-7.32-6.33v3.55a2.97 2.97 0 1 0 3.58 2.86V2Z"/></svg>
@@ -4358,7 +4484,7 @@ function applySettings(c) {
     css += `:root{--accent:${c.accent};--accent-2:${c.accent};--accent-text:color-mix(in srgb,${c.accent} 55%,#fff);--ring:color-mix(in srgb,${c.accent} 45%,transparent)}html[data-mode="light"]{--accent-text:color-mix(in srgb,${c.accent} 85%,#000)}`;
   }
   if (Number.isFinite(c.radius)) css += `:root{--radius:${c.radius}px;--radius-lg:${c.radius + 8}px}`;
-  if (c.glass === false) css += '.navbar,.navbar.shrunk,.quick-dock,html[data-mode="light"] :is(.navbar,.quick-dock){backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--surface)}';
+  if (c.glass === false) css += '.navbar,.navbar.shrunk,.quick-dock,html[data-mode="light"] :is(.navbar,.quick-dock){backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--surface)!important}';
   let style = document.getElementById('adminStyle');
   if (!style) { style = document.createElement('style'); style.id = 'adminStyle'; document.head.appendChild(style); }
   style.textContent = css;
@@ -5647,5 +5773,37 @@ if (location.protocol === 'https:') {
   }).catch(() => {});
 })();
 </script>
+<style>
+.u447,.u426{--ux-surface:var(--surface);--ux-surface-2:var(--surface);--ux-ink:var(--text);--ux-ink-3:color-mix(in srgb,var(--text) 55%,transparent);--ux-line:color-mix(in srgb,var(--text) 10%,transparent);--ux-line-2:color-mix(in srgb,var(--text) 18%,transparent);--ux-shadow:rgba(0,0,0,.2);--ux-shadow-strong:rgba(0,0,0,.35);--ux-accent:var(--accent);--ux-spring:cubic-bezier(.34,1.45,.64,1);--ux-ease:cubic-bezier(.2,.8,.2,1)}
+.u447{width:auto;height:auto;zoom:.45}
+.u426{width:100%;height:auto;margin:0 0 20px}
+/* liquid glass */
+.navbar{background:linear-gradient(135deg,color-mix(in srgb,var(--text) 12%,transparent),color-mix(in srgb,var(--surface) 45%,transparent) 45%,color-mix(in srgb,var(--accent) 12%,transparent))!important;-webkit-backdrop-filter:blur(18px) saturate(1.8)!important;backdrop-filter:blur(18px) saturate(1.8)!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.35),inset 0 -1px 1px rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.25)!important}
+.dock-fab,.quick-dock .dock-item,.ann-card{box-shadow:inset 0 1px 1px rgba(255,255,255,.35),0 10px 24px rgba(0,0,0,.35)!important}
+.icon-btn:active svg,.dock-item:active svg{animation:drop .5s}
+@keyframes drop{35%{transform:scale(1.35,.7)}65%{transform:scale(.8,1.2)}}
+@media (prefers-reduced-motion:reduce){.icon-btn svg,.dock-item svg{animation:none!important}}
+</style>
+<script>
+(() => {
+  const b = document.getElementById('themeBtn'), h = document.documentElement;
+  const sync = () => b.setAttribute('aria-checked', String(h.dataset.mode !== 'light'));
+  new MutationObserver(sync).observe(h, { attributes: true, attributeFilter: ['data-mode'] });
+  sync();
+})();
+</script>
+<style>
+/* buka-tutup daftar platform */
+#allPlatformsModal{display:flex!important;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,visibility 0s .3s}
+#allPlatformsModal.open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .3s,visibility 0s}
+#allPlatformsModal .modal{transform:translateY(40px) scale(.85);transition:transform .3s ease-in}
+#allPlatformsModal.open .modal{transform:none;transition:transform .45s cubic-bezier(.34,1.45,.64,1)}
+#morePlatformsBtn svg{transition:transform .35s}
+#morePlatformsBtn:active svg{transform:rotate(90deg)}
+#platformGrid .platform-card{animation:platIn .4s cubic-bezier(.2,.8,.2,1) backwards}
+#platformGrid .platform-card:nth-child(2n){animation-delay:.06s}
+@keyframes platIn{from{opacity:0;transform:translateY(14px) scale(.95)}}
+@media (prefers-reduced-motion:reduce){#allPlatformsModal,#allPlatformsModal .modal{transition:none!important}#platformGrid .platform-card{animation:none}}
+</style>
 </body>
 </html>
